@@ -219,3 +219,106 @@ export function toCsv(trips, vehicles) {
 
 export const round2 = (n) => Math.round(n * 100) / 100;
 export const round1 = (n) => Math.round(n * 10) / 10;
+
+// ---------------- Shifts → trips ----------------
+
+/** Parse an iCalendar (.ics) file into events. Handles folded lines, all-day dates, UTC and TZID times. */
+export function parseIcs(text) {
+  const lines = String(text).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const events = [];
+  let ev = null;
+  const unesc = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { ev = {}; continue; }
+    if (line === 'END:VEVENT') { if (ev && ev.start) events.push(ev); ev = null; continue; }
+    if (!ev) continue;
+    const i = line.indexOf(':'); if (i < 0) continue;
+    const [name, ...params] = line.slice(0, i).split(';');
+    const value = line.slice(i + 1);
+    const key = name.toUpperCase();
+    if (key === 'UID') ev.uid = value.trim();
+    else if (key === 'SUMMARY') ev.summary = unesc(value);
+    else if (key === 'LOCATION') ev.location = unesc(value);
+    else if (key === 'DTSTART') { const d = icsDate(value, params); ev.start = d.date; ev.time = d.time; }
+    else if (key === 'DTEND') ev.end = icsDate(value, params).date;
+    else if (key === 'STATUS') ev.status = value.trim().toUpperCase();
+  }
+  return events.filter((e) => e.status !== 'CANCELLED');
+}
+
+function icsDate(v, params) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/.exec(v.trim());
+  if (!m) return { date: null };
+  const [, y, mo, d, h, mi] = m;
+  if (h != null && /Z$/.test(v.trim())) {
+    // UTC: convert to the UK calendar date (a 23:30Z night shift in summer is the next day in London).
+    const dt = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi));
+    const date = dt.toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    const time = dt.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' });
+    return { date, time };
+  }
+  return { date: `${y}-${mo}-${d}`, time: h != null ? `${h}:${mi}` : null };
+}
+
+/**
+ * Parse shifts pasted as text, one per line: "2026-12-01 | Night shift | St James's Hospital".
+ * Also accepts dd/mm/yyyy dates, and tabs or commas as separators. Falls back to .ics if it looks like one.
+ */
+export function parseShiftText(text) {
+  const t = String(text || '');
+  if (/BEGIN:VCALENDAR|BEGIN:VEVENT/.test(t)) return parseIcs(t);
+  const out = [];
+  for (const raw of t.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    const parts = line.split(/\s*[|\t]\s*/);
+    const date = toIsoDate(parts[0]);
+    if (!date) continue;
+    out.push({ start: date, summary: (parts[1] || '').trim(), location: parts.slice(2).join(', ').trim() });
+  }
+  return out;
+}
+
+export function toIsoDate(s) {
+  s = String(s || '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})/.exec(s); // UK order
+  if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return null;
+}
+
+/** Find the saved workplace a calendar event belongs to, by its name, address or extra keywords. */
+export function matchPlace(event, places) {
+  const hay = `${event.summary || ''} ${event.location || ''}`.toLowerCase();
+  let best = null, bestLen = 0;
+  for (const p of places) {
+    if (p.kind === 'home') continue;
+    const words = [p.name, p.addr, ...String(p.keywords || '').split(',')].map((w) => String(w || '').trim().toLowerCase()).filter((w) => w.length >= 3);
+    for (const w of words) if (hay.includes(w) && w.length > bestLen) { best = p; bestLen = w.length; }
+  }
+  return best;
+}
+
+/**
+ * Turn calendar events into proposed trips.
+ * Each proposal: { key, date, event, place, miles, claimable, reason, duplicate }
+ */
+export function proposeTrips(events, places, trips, { returnTrip = true, overrides = {} } = {}) {
+  const home = places.find((p) => p.kind === 'home');
+  const existing = new Set(trips.map((t) => t.shiftKey).filter(Boolean));
+  return events.filter((e) => e.start).sort((a, b) => a.start.localeCompare(b.start)).map((event) => {
+    const key = event.uid ? `uid:${event.uid}:${event.start}` : `d:${event.start}:${(event.summary || '').toLowerCase()}:${(event.location || '').toLowerCase()}`;
+    const place = (overrides[key] && places.find((p) => p.id === overrides[key])) || matchPlace(event, places);
+    const oneWay = place ? Number(place.miles) || 0 : 0;
+    let claimable = true, reason = '';
+    if (!place) { claimable = false; reason = 'No matching workplace: choose one'; }
+    else if (place.kind === 'permanent') { claimable = false; reason = 'Permanent workplace: home-to-work is commuting, not claimable'; }
+    else if (!oneWay) { claimable = false; reason = 'Set the miles from home for this workplace'; }
+    if (!home && place) reason ||= 'Tip: mark one place as Home';
+    return {
+      key, date: event.start, event, place, claimable,
+      miles: round1(returnTrip ? oneWay * 2 : oneWay), reason,
+      duplicate: existing.has(key),
+    };
+  });
+}
