@@ -13,6 +13,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The separate Mileage Log app lives under /mileage/: leave it alone so its page never replaces this app's cached index.
+  if (url.pathname.includes('/mileage/')) return;
   // Network first for the page (so updates arrive), cache first for hashed assets.
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); return r; }).catch(() => caches.match('./index.html')));
