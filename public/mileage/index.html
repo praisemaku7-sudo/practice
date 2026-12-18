@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mileage Log</title>
+<style>
+  :root { --bg:#f6f7f5; --card:#fff; --ink:#1b1f1e; --muted:#5d6764; --line:#e1e5e2; --accent:#0f3d3e; --accent2:#1f7a6d; --warn:#9a5b00; --warnbg:#fff6e5; --bad:#a1262b; --radius:14px; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111514; --card:#1a201f; --ink:#e8ecea; --muted:#9aa5a1; --line:#2b3331; --accent:#7fd1c3; --accent2:#5fb8a9; --warn:#f0b357; --warnbg:#2a2213; --bad:#ff8a8f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  header { padding: calc(14px + env(safe-area-inset-top)) 18px 10px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:14px; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 14px; }
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index:5; }
+  nav button { flex:1; border:0; background:none; padding:10px 4px 12px; font-size:12px; color:var(--muted); cursor:pointer; }
+  nav button span { display:block; font-size:20px; line-height:1.2; }
+  nav button[aria-current="page"] { color:var(--accent); font-weight:600; }
+  section.view { display:none; } section.view.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin:12px 0; }
+  .card h2 { margin:0 0 10px; font-size:17px; }
+  .card h3 { margin:14px 0 6px; font-size:15px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); }
+  input[type=checkbox] { width:auto; margin-right:8px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; }
+  @media (max-width: 480px) { .row3 { grid-template-columns: 1fr 1fr; } }
+  button.btn { font:inherit; border:0; border-radius:10px; padding:11px 16px; background:var(--accent); color:var(--bg); cursor:pointer; font-weight:600; }
+  button.btn.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button.btn.small { padding:6px 10px; font-size:14px; }
+  button.btn:disabled { opacity:.5; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:6px; }
+  .seg button { flex:1; border:0; background:none; padding:9px; font:inherit; font-size:14px; color:var(--muted); cursor:pointer; }
+  .seg button.on { background:var(--accent); color:var(--bg); font-weight:600; }
+  .muted { color:var(--muted); font-size:14px; }
+  .note { background:var(--warnbg); color:var(--ink); border-left:3px solid var(--warn); padding:10px 12px; border-radius:8px; font-size:14px; margin:10px 0; }
+  .big { font-size:30px; font-weight:700; letter-spacing:-.5px; }
+  .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+  .stat { background:var(--bg); border-radius:10px; padding:10px; }
+  .stat b { display:block; font-size:20px; }
+  .stat small { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:8px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  #review-table td:nth-child(2) { white-space:nowrap; }
+  #review-table select { min-width:120px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .chip { border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:13px; background:var(--bg); cursor:pointer; color:var(--ink); }
+  .result { margin-top:8px; font-size:14px; }
+  .result.err { color:var(--bad); }
+  ol.check { padding-left:20px; } ol.check li { margin:8px 0; }
+  a { color:var(--accent2); }
+  .del { background:none; border:0; color:var(--bad); cursor:pointer; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mileage Log</h1>
+  <p>Business mileage for self-employed contractors and locums (UK, HMRC simplified rates)</p>
+</header>
+
+<main>
+<!-- ============ LOG ============ -->
+<section class="view active" id="v-log">
+  <div class="card">
+    <div class="seg" id="mode-seg">
+      <button data-mode="route" class="on">From → to</button>
+      <button data-mode="miles">Miles only</button>
+      <button data-mode="period">Period total</button>
+    </div>
+
+    <div class="row">
+      <div><label for="t-date" id="lbl-date">Date</label><input type="date" id="t-date"></div>
+      <div id="wrap-date2" hidden><label for="t-date2">To date</label><input type="date" id="t-date2"></div>
+      <div id="wrap-vehicle"><label for="t-vehicle">Vehicle</label><select id="t-vehicle"></select></div>
+    </div>
+    <div id="wrap-vehicle2" hidden><label for="t-vehicle-p">Vehicle</label><select id="t-vehicle-p"></select></div>
+
+    <div id="route-fields">
+      <label for="t-from">From (address or postcode)</label>
+      <input id="t-from" list="places" autocomplete="off" placeholder="e.g. Home, or M1 1AE">
+      <label for="t-to">To</label>
+      <input id="t-to" list="places" autocomplete="off" placeholder="e.g. Royal Infirmary, Leeds">
+      <datalist id="places"></datalist>
+      <div class="chips" id="place-chips"></div>
+      <label><input type="checkbox" id="t-return">Return journey (doubles the miles)</label>
+      <div class="actions"><button class="btn secondary small" id="btn-route">Calculate driving distance</button></div>
+      <div class="result" id="route-result"></div>
+    </div>
+
+    <label for="t-miles" id="lbl-miles">Miles</label>
+    <input type="number" id="t-miles" inputmode="decimal" min="0" step="0.1" placeholder="0">
+
+    <div class="row">
+      <div><label for="t-purpose">Purpose</label><input id="t-purpose" placeholder="e.g. Locum shift, client visit"></div>
+      <div><label for="t-client">Client / site</label><input id="t-client" placeholder="optional"></div>
+    </div>
+    <div class="actions"><button class="btn" id="btn-save">Save trip</button></div>
+    <div class="result" id="save-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>This tax year so far</h2>
+    <div class="stats" id="quick-stats"></div>
+  </div>
+
+  <div class="note"><b>Commuting doesn't count.</b> HMRC won't allow trips between home and a permanent workplace. Trips to a temporary workplace, or between sites, do count. A locum at one site for more than 24 months, or expected to be, should check <a href="https://www.gov.uk/government/publications/490-employee-travel-a-tax-and-nics-guide" target="_blank" rel="noopener">HMRC 490</a>.</div>
+</section>
+
+<!-- ============ TRIPS ============ -->
+<section class="view" id="v-trips">
+  <div class="card">
+    <div class="row">
+      <div><label for="f-year">Tax year</label><select id="f-year"></select></div>
+      <div><label for="f-q">Search</label><input id="f-q" placeholder="client, place, purpose"></div>
+    </div>
+    <div style="overflow-x:auto; margin-top:12px"><table id="trip-table"></table></div>
+    <div class="actions">
+      <button class="btn secondary small" id="btn-csv">Export CSV</button>
+      <button class="btn secondary small" id="btn-backup">Back up (JSON)</button>
+      <label class="btn secondary small" style="display:inline-block;margin:0;color:var(--accent)">Restore<input type="file" id="in-restore" accept="application/json" hidden></label>
+    </div>
+    <p class="muted">Keep these records for at least 5 years after the 31 January filing deadline for that tax year (<a href="https://www.gov.uk/self-employed-records/how-long-to-keep-your-records" target="_blank" rel="noopener">GOV.UK</a>).</p>
+  </div>
+</section>
+
+<!-- ============ TAX ============ -->
+<section class="view" id="v-tax">
+  <div class="card">
+    <div class="row">
+      <div><label for="s-year">Tax year</label><select id="s-year"></select></div>
+      <div><label for="s-code">Your tax code (if you also have a PAYE job or pension)</label><input id="s-code" placeholder="e.g. 1257L or S1257L"></div>
+    </div>
+    <div class="result" id="code-result"></div>
+    <label><input type="checkbox" id="s-scot">I'm a Scottish taxpayer</label>
+  </div>
+
+  <div class="card">
+    <h2>Mileage allowance</h2>
+    <div class="big" id="s-allow">£0.00</div>
+    <div class="muted" id="s-allow-detail"></div>
+    <div style="overflow-x:auto"><table id="s-vehicles"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>What it saves you in tax</h2>
+    <div class="row">
+      <div><label for="s-income">Self-employed income (fees) this year £</label><input type="number" id="s-income" inputmode="decimal" min="0" placeholder="0"></div>
+      <div><label for="s-exp">Other business expenses £</label><input type="number" id="s-exp" inputmode="decimal" min="0" placeholder="0"></div>
+    </div>
+    <label for="s-paye">PAYE income (employed job / pension, before tax) £</label>
+    <input type="number" id="s-paye" inputmode="decimal" min="0" placeholder="0">
+    <div id="s-tax-out" style="margin-top:14px"></div>
+    <div id="s-mtd"></div>
+    <p class="muted">An estimate only. It ignores student loan, the High Income Child Benefit Charge, pension relief, savings and dividends, and Marriage Allowance. Income tax bands: England, Wales and Northern Ireland, or Scotland if ticked.</p>
+  </div>
+</section>
+
+<!-- ============ VEHICLE ============ -->
+<section class="view" id="v-car">
+  <div class="card">
+    <h2>Your vehicles</h2>
+    <div id="vehicle-list"></div>
+  </div>
+  <div class="card">
+    <h2 id="veh-title">Add a vehicle</h2>
+    <input type="hidden" id="c-id">
+    <div class="row">
+      <div><label for="c-reg">Registration</label><input id="c-reg" autocapitalize="characters" placeholder="AB12 CDE"></div>
+      <div><label for="c-type">Type</label><select id="c-type"><option value="car">Car</option><option value="van">Van</option><option value="motorcycle">Motorcycle</option><option value="bicycle">Bicycle</option></select></div>
+    </div>
+    <div class="actions" style="margin-top:8px">
+      <a class="btn secondary small" style="text-decoration:none" href="https://vehicleenquiry.service.gov.uk/" target="_blank" rel="noopener" id="dvla-link">Look up on DVLA ↗</a>
+      <a class="btn secondary small" style="text-decoration:none" href="https://www.check-mot.service.gov.uk/" target="_blank" rel="noopener">MOT history ↗</a>
+    </div>
+    <p class="muted">DVLA's free checker shows make, colour, fuel type, engine size (cc), CO₂ and tax status. Copy them in below. The app can't fetch them itself: DVLA's data service needs a business API key and blocks calls from web pages.</p>
+    <div class="row">
+      <div><label for="c-make">Make</label><input id="c-make" placeholder="e.g. Toyota"></div>
+      <div><label for="c-model">Model</label><input id="c-model" placeholder="e.g. Corolla"></div>
+    </div>
+    <div class="row3">
+      <div><label for="c-fuel">Fuel</label><select id="c-fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select></div>
+      <div><label for="c-cc">Engine size (cc)</label><input type="number" id="c-cc" inputmode="numeric" placeholder="e.g. 1798"></div>
+      <div><label for="c-co2">CO₂ g/km</label><input type="number" id="c-co2" inputmode="numeric" placeholder="optional"></div>
+    </div>
+    <h3>Running cost (comparison only)</h3>
+    <div id="eff-fuel" class="row">
+      <div><label for="c-mpg">Real-world mpg</label><input type="number" id="c-mpg" inputmode="decimal" placeholder="e.g. 45"></div>
+      <div><label for="c-ppl">Fuel price, pence per litre</label><input type="number" id="c-ppl" inputmode="decimal" placeholder="e.g. 138.9"></div>
+    </div>
+    <div id="eff-ev" class="row" hidden>
+      <div><label for="c-kwh">kWh per 100 miles</label><input type="number" id="c-kwh" inputmode="decimal" placeholder="e.g. 28"></div>
+      <div><label for="c-ppk">Electricity, pence per kWh</label><input type="number" id="c-ppk" inputmode="decimal" placeholder="e.g. 24.5"></div>
+    </div>
+    <p class="muted">For current pump prices, see the government's <a href="https://www.gov.uk/government/statistics/weekly-road-fuel-prices" target="_blank" rel="noopener">weekly road fuel prices</a> or your receipts. Under the simplified 55p rate, fuel price, engine size and EV-or-not <b>don't change your claim</b>. They only show whether 55p covers your real costs.</p>
+    <div class="actions"><button class="btn" id="btn-car">Save vehicle</button><button class="btn secondary" id="btn-car-new" hidden>New vehicle</button></div>
+    <div class="result" id="car-result"></div>
+  </div>
+</section>
+
+<!-- ============ SHIFTS ============ -->
+<section class="view" id="v-shifts">
+  <div class="card" id="review-card" hidden>
+    <h2>Shifts found</h2>
+    <p class="muted" id="review-sum"></p>
+    <div style="overflow-x:auto"><table id="review-table"></table></div>
+    <label for="r-vehicle">Vehicle</label><select id="r-vehicle"></select>
+    <label><input type="checkbox" id="r-return" checked>Round trip (home → shift → home)</label>
+    <div class="actions"><button class="btn" id="btn-add-shifts">Add ticked trips</button><button class="btn secondary" id="btn-clear-review">Discard</button></div>
+    <div class="result" id="review-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Import your shifts</h2>
+    <p class="muted">Pull shifts from the calendar your booking app or rota writes to. Each shift is matched to a workplace below and becomes a trip, using that workplace's distance from home. Shifts already imported are skipped.</p>
+    <label for="sh-file">Calendar file (.ics)</label>
+    <input type="file" id="sh-file" accept=".ics,text/calendar">
+    <label for="sh-text">…or paste shifts, one per line: <code>2026-12-01 | Night shift | St James's</code></label>
+    <textarea id="sh-text" rows="4" placeholder="2026-12-01 | Night shift | St James's Hospital&#10;03/12/2026 | Day | Pinderfields"></textarea>
+    <div class="actions"><button class="btn secondary small" id="btn-read-shifts">Read pasted shifts</button></div>
+    <div class="result" id="sh-result"></div>
+
+    <details style="margin-top:14px"><summary><b>iPhone: one tap each week with a Shortcut</b></summary>
+      <ol class="check">
+        <li>Make sure your shift app adds shifts to the iPhone Calendar (most have "add to calendar" or a calendar subscription; otherwise add them yourself to a calendar called <i>Shifts</i>).</li>
+        <li>Open <b>Shortcuts</b> → <b>＋</b> → add <b>Find Calendar Events</b>: Calendar is <i>Shifts</i>, Start Date is in the last 7 days.</li>
+        <li>Add <b>Repeat with Each</b>, and inside it a <b>Text</b> action: <code>[Start Date, custom format yyyy-MM-dd] | [Title] | [Location]</code>.</li>
+        <li>After the repeat, add <b>Combine Text</b> (separator: New Lines), then <b>URL Encode</b>.</li>
+        <li>Add <b>Open URLs</b> with: <code id="shortcut-url"></code><i>[URL Encoded Text]</i></li>
+        <li>Optional: Shortcuts → Automation → <b>Time of Day</b>, e.g. Sundays 7pm, run this shortcut. The app opens with the week's shifts ready to confirm.</li>
+      </ol>
+    </details>
+    <details><summary><b>Google Calendar, Outlook or a rota system</b></summary>
+      <ul class="check">
+        <li><b>Google Calendar</b> (computer): Settings → Import &amp; export → Export. Unzip and pick the shifts calendar's .ics file above.</li>
+        <li><b>Outlook</b>: open the calendar → File → Save Calendar (.ics), or Share → Publish and download the ICS link.</li>
+        <li><b>NHS rota / bank apps and locum platforms</b>: look for "Sync to calendar", "Export" or "iCal". If yours only emails confirmations, paste the dates in the box above.</li>
+        <li>Live calendar subscription links can't be read straight from this page: calendar servers block that. Export a file, or use the iPhone Shortcut.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Home and workplaces</h2>
+    <p class="muted">Add your home and every site you work at. "Matches" is extra words to look for in calendar entries (e.g. a ward, postcode or the app's site name).</p>
+    <input type="hidden" id="p-id">
+    <div class="row">
+      <div><label for="p-name">Name</label><input id="p-name" placeholder="St James's Hospital"></div>
+      <div><label for="p-kind">Type</label><select id="p-kind">
+        <option value="temporary">Temporary workplace (claimable)</option>
+        <option value="permanent">Permanent workplace (commuting)</option>
+        <option value="home">Home</option></select></div>
+    </div>
+    <label for="p-addr">Address or postcode</label><input id="p-addr" placeholder="LS9 7TF">
+    <div class="row">
+      <div><label for="p-keys">Matches (comma separated)</label><input id="p-keys" placeholder="SJUH, Ward 12"></div>
+      <div><label for="p-miles">Miles from home, one way</label><input type="number" id="p-miles" inputmode="decimal" min="0" step="0.1"></div>
+    </div>
+    <div class="actions"><button class="btn" id="btn-place">Save place</button><button class="btn secondary small" id="btn-place-calc">Calculate miles from home</button><button class="btn secondary small" id="btn-place-new" hidden>New place</button></div>
+    <div class="result" id="place-result"></div>
+    <div id="place-list" style="margin-top:10px"></div>
+    <div class="note" style="margin-top:14px"><b>Which sites are claimable?</b> A temporary workplace is one you go to for a limited task or period, typically a locum booking. Once you work somewhere regularly, or expect to be there more than 24 months, HMRC treats it as permanent and the drive from home becomes commuting. Travel <i>between</i> sites on the same day is still claimable. If you're unsure, mark it temporary only if you'd defend that to HMRC.</div>
+  </div>
+</section>
+
+<!-- ============ GUIDE ============ -->
+<section class="view" id="v-guide">
+  <div class="card">
+    <h2>Rates used</h2>
+    <table>
+      <tr><th>Vehicle</th><th class="num">2025/26</th><th class="num">2026/27</th><th class="num">from 2027/28</th></tr>
+      <tr><td>Car or van, first 10,000 business miles</td><td class="num">45p</td><td class="num">55p</td><td class="num">55p</td></tr>
+      <tr><td>Car or van, after 10,000</td><td class="num">25p</td><td class="num">25p</td><td class="num">35p*</td></tr>
+      <tr><td>Motorcycle</td><td class="num">24p</td><td class="num">24p</td><td class="num">24p</td></tr>
+    </table>
+    <p class="muted">Electric and hybrid cars get the same rate as petrol and diesel. The lower 7–8p "Advisory Electric Rate" is only for company cars. *35p was announced at the Budget on 28 October 2026 and still needs regulations. Sources: <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" target="_blank" rel="noopener">GOV.UK simplified expenses: vehicles</a>, <a href="https://www.gov.uk/government/publications/increase-to-approved-mileage-allowance-payments-amaps-and-self-employed-simplified-mileage-rates" target="_blank" rel="noopener">HMRC policy paper</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Doing your tax as a self-employed contractor or locum</h2>
+    <ol class="check">
+      <li><b>Register for Self Assessment</b> by 5 October after the end of your first tax year of self-employment. You'll get a UTR (Unique Taxpayer Reference). <a href="https://www.gov.uk/register-for-self-assessment" target="_blank" rel="noopener">Register</a></li>
+      <li><b>Check your status.</b> If you work through an agency, umbrella company or a PAYE locum bank, you're probably an employee for that work. You can't use the self-employed mileage rate for it; you claim Mileage Allowance Relief instead, on <a href="https://www.gov.uk/guidance/claim-income-tax-relief-for-your-employment-expenses-p87" target="_blank" rel="noopener">form P87</a> or in your return. If you work through your own limited company, IR35 rules apply and this app's tax estimate doesn't. <a href="https://www.gov.uk/guidance/check-employment-status-for-tax" target="_blank" rel="noopener">Check employment status (CEST)</a></li>
+      <li><b>Choose your vehicle method once per vehicle:</b> the simplified mileage rate (this app) <i>or</i> actual costs (fuel, insurance, repairs, plus capital allowances × business-use %). Once you've claimed one way for a vehicle, you must keep using it until you replace the vehicle. With the mileage rate you can't also claim fuel, insurance, servicing or road tax. Parking and tolls on business trips are claimable on top. <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses" target="_blank" rel="noopener">Simplified expenses</a></li>
+      <li><b>Keep records</b>: date, start, destination, purpose and miles for each trip, plus invoices, receipts and bank statements. <a href="https://www.gov.uk/self-employed-records" target="_blank" rel="noopener">Business records</a></li>
+      <li><b>Making Tax Digital for Income Tax.</b> If your self-employment plus property income was over £50,000 in 2024/25, you must have used MTD-compatible software from 6 April 2026 and sent quarterly updates (the first was due 7 August 2026). The threshold falls to £30,000 from April 2027 and £20,000 from April 2028. This app is <i>not</i> MTD software, but its CSV export can go into one. <a href="https://www.gov.uk/guidance/sign-up-your-business-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Check if you need to sign up</a></li>
+      <li><b>File online by 31 January</b> after the tax year ends (paper by 31 October). Put the mileage total under "car, van and travel expenses" in the self-employment section (SA103). Turnover under £90,000 can use the short form's single expenses box. <a href="https://www.gov.uk/log-in-file-self-assessment-tax-return" target="_blank" rel="noopener">File your return</a></li>
+      <li><b>Pay by 31 January</b>: the balance for the year plus your first payment on account. The second payment on account is due 31 July. Payments on account apply if your bill is over £1,000 and less than 80% was taxed at source. <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" target="_blank" rel="noopener">Payments on account</a></li>
+      <li><b>National Insurance:</b> Class 4 is 6% of profits £12,570–£50,270 and 2% above. Class 2 is now voluntary (£3.65 a week in 2026/27) and treated as paid if profits are £7,105 or more. <a href="https://www.gov.uk/self-employed-national-insurance-rates" target="_blank" rel="noopener">Self-employed NI</a></li>
+      <li><b>Locum doctors and health professionals:</b> GP locums pay NHS Pension on locum work through the Locum A and B forms. Professional fees (GMC, BMA, indemnity) are allowable business expenses. <a href="https://www.gov.uk/tax-relief-for-employees/professional-fees-and-subscriptions" target="_blank" rel="noopener">Approved professional bodies</a></li>
+      <li><b>Set money aside</b>: 25–30% of profit at basic rate, more if you're a higher-rate taxpayer. Use the HMRC app or your <a href="https://www.gov.uk/personal-tax-account" target="_blank" rel="noopener">personal tax account</a> to see your tax code, UTR and bills.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Your data</h2>
+    <p class="muted">Everything stays in this browser on this device (localStorage). Postcodes and addresses go to OpenStreetMap (Nominatim) and the OSRM routing service only when you tap "Calculate driving distance". Back up from the Trips tab.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-view="log" aria-current="page"><span>＋</span>Log</button>
+  <button data-view="trips"><span>☰</span>Trips</button>
+  <button data-view="shifts"><span>📅</span>Shifts</button>
+  <button data-view="tax"><span>£</span>Tax</button>
+  <button data-view="car"><span>🚗</span>Vehicle</button>
+  <button data-view="guide"><span>?</span>Guide</button>
+</nav>
+
+<script type="module">
+import { taxYearOf, taxYearRange, allowance, parseTaxCode, taxEstimate, fuelCost, haversineMiles, normaliseReg, toCsv, round1, parseIcs, parseShiftText, proposeTrips } from './calc.js';
+
+const KEY = 'mileage-log-v1';
+const $ = (id) => document.getElementById(id);
+const gbp = (n) => '£' + (Number(n) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const today = () => new Date().toISOString().slice(0, 10);
+
+let state = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.trips)) return { vehicles: [], places: [], settings: {}, ...s }; } catch {}
+  return { trips: [], vehicles: [], places: [], settings: {} };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+// Places saved before workplaces existed get an id and a type.
+state.places.forEach((p) => { p.id ||= Math.random().toString(36).slice(2, 10); p.kind ||= /^home$/i.test(p.name) ? 'home' : 'temporary'; });
+
+// ---------- nav ----------
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+function show(v) {
+  document.querySelectorAll('nav button').forEach((b) => (b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  document.querySelectorAll('section.view').forEach((s) => s.classList.toggle('active', s.id === 'v-' + v));
+  if (v === 'trips') renderTrips();
+  if (v === 'tax') renderTax();
+  if (v === 'car') renderVehicles();
+  if (v === 'shifts') renderPlaces();
+  window.scrollTo(0, 0);
+}
+
+// ---------- log ----------
+let mode = 'route';
+$('mode-seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.mode;
+  $('mode-seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  $('route-fields').hidden = mode !== 'route';
+  $('wrap-date2').hidden = mode !== 'period';
+  $('wrap-vehicle').hidden = mode === 'period';
+  $('wrap-vehicle2').hidden = mode !== 'period';
+  $('lbl-date').textContent = mode === 'period' ? 'From date' : 'Date';
+  $('lbl-miles').textContent = mode === 'period' ? 'Total business miles in this period' : 'Miles';
+});
+$('t-date').value = today();
+
+function vehicleOptions() {
+  const opts = state.vehicles.length
+    ? state.vehicles.map((v) => `<option value="${v.id}">${esc(v.reg || 'Vehicle')} ${esc(v.make || '')} ${esc(v.model || '')}</option>`).join('')
+    : '<option value="">Add a vehicle in the Vehicle tab (optional)</option>';
+  const def = state.settings.lastVehicle;
+  for (const id of ['t-vehicle', 't-vehicle-p', 'r-vehicle']) { $(id).innerHTML = opts; if (def) $(id).value = def; }
+}
+
+function placeList() {
+  $('places').innerHTML = state.places.map((p) => `<option value="${esc(p.name)}">${esc(p.addr)}</option>`).join('');
+  $('place-chips').innerHTML = state.places.map((p, i) => `<button class="chip" data-i="${i}">${esc(p.name)}</button>`).join('');
+}
+$('place-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const p = state.places[b.dataset.i];
+  if (!$('t-from').value) $('t-from').value = p.name; else $('t-to').value = p.name;
+});
+
+const resolvePlace = (text) => { const p = state.places.find((x) => x.name.toLowerCase() === text.trim().toLowerCase()); return p ? p.addr : text.trim(); };
+
+const geoCache = new Map();
+async function geocode(q) {
+  if (geoCache.has(q)) return geoCache.get(q);
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=gb&q=' + encodeURIComponent(q);
+  const r = await fetch(url, { headers: { 'Accept-Language': 'en-GB' } });
+  if (!r.ok) throw new Error('Address lookup failed (' + r.status + ')');
+  const j = await r.json();
+  if (!j.length) throw new Error(`Couldn't find "${q}". Try a full postcode.`);
+  const out = { lat: +j[0].lat, lon: +j[0].lon, label: j[0].display_name };
+  geoCache.set(q, out);
+  return out;
+}
+async function routeMiles(a, b) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Routing failed (' + r.status + ')');
+  const j = await r.json();
+  if (j.code !== 'Ok' || !j.routes?.length) throw new Error('No driving route found');
+  return { miles: j.routes[0].distance / 1609.344, mins: Math.round(j.routes[0].duration / 60) };
+}
+
+$('btn-route').addEventListener('click', async () => {
+  const from = $('t-from').value.trim(), to = $('t-to').value.trim();
+  const out = $('route-result');
+  if (!from || !to) { out.className = 'result err'; out.textContent = 'Enter both places first.'; return; }
+  out.className = 'result'; out.textContent = 'Working out the route…';
+  $('btn-route').disabled = true;
+  try {
+    const a = await geocode(resolvePlace(from));
+    await new Promise((r) => setTimeout(r, 1100)); // Nominatim allows 1 request a second
+    const b = await geocode(resolvePlace(to));
+    let miles, extra;
+    try { const r = await routeMiles(a, b); miles = r.miles; extra = `about ${r.mins} min drive`; }
+    catch { miles = haversineMiles(a, b) * 1.2; extra = 'routing unavailable: straight-line × 1.2 estimate, check it'; }
+    const total = $('t-return').checked ? miles * 2 : miles;
+    $('t-miles').value = round1(total);
+    out.textContent = `${round1(miles)} miles one way (${extra})${$('t-return').checked ? `, ${round1(total)} return` : ''}.`;
+  } catch (err) { out.className = 'result err'; out.textContent = (err instanceof TypeError ? "Couldn't reach the map service (offline or blocked)." : err.message) + ' You can type the miles in instead.'; }
+  finally { $('btn-route').disabled = false; }
+});
+$('t-return').addEventListener('change', () => {
+  const m = parseFloat($('t-miles').value); if (!m) return;
+  $('t-miles').value = round1($('t-return').checked ? m * 2 : m / 2);
+});
+
+$('btn-save').addEventListener('click', () => {
+  const miles = parseFloat($('t-miles').value);
+  const out = $('save-result');
+  const date = $('t-date').value;
+  if (!date) { out.className = 'result err'; out.textContent = 'Pick a date.'; return; }
+  if (!(miles > 0)) { out.className = 'result err'; out.textContent = 'Enter the miles, or calculate them from the places.'; return; }
+  const vehicleId = (mode === 'period' ? $('t-vehicle-p') : $('t-vehicle')).value || null;
+  const trip = { id: uid(), date, miles: round1(miles), vehicleId, purpose: $('t-purpose').value.trim(), client: $('t-client').value.trim() };
+  if (mode === 'route') Object.assign(trip, { from: $('t-from').value.trim(), to: $('t-to').value.trim(), returnTrip: $('t-return').checked });
+  if (mode === 'period') {
+    const d2 = $('t-date2').value;
+    if (!d2 || d2 < date) { out.className = 'result err'; out.textContent = 'Pick an end date on or after the start date.'; return; }
+    if (taxYearOf(date) !== taxYearOf(d2)) { out.className = 'result err'; out.textContent = 'A period must sit inside one tax year (6 April–5 April). Split it in two.'; return; }
+    Object.assign(trip, { periodEnd: d2, from: '', to: '', purpose: trip.purpose || 'Period total' });
+  }
+  state.trips.push(trip);
+  state.settings.lastVehicle = vehicleId;
+  save();
+  out.className = 'result'; out.textContent = `Saved ${trip.miles} miles.`;
+  for (const id of ['t-miles', 't-from', 't-to', 't-purpose', 't-client']) $(id).value = '';
+  $('t-return').checked = false; $('route-result').textContent = '';
+  renderQuick();
+});
+
+function yearTrips(label) { return state.trips.filter((t) => taxYearOf(t.date) === label); }
+function vehicleTypeOf(id) { return state.vehicles.find((v) => v.id === id)?.type || 'car'; }
+function allowanceFor(label) {
+  return allowance(yearTrips(label).map((t) => ({ ...t, vehicleType: vehicleTypeOf(t.vehicleId) })), label);
+}
+
+function renderQuick() {
+  const label = taxYearOf(today());
+  const a = allowanceFor(label);
+  const n = yearTrips(label).length;
+  $('quick-stats').innerHTML = `
+    <div class="stat"><b>${a.miles.toLocaleString('en-GB')}</b><small>business miles</small></div>
+    <div class="stat"><b>${gbp(a.total)}</b><small>to claim (${label})</small></div>
+    <div class="stat"><b>${n}</b><small>trips logged</small></div>`;
+}
+
+// ---------- trips ----------
+function yearsWithData() {
+  const ys = new Set(state.trips.map((t) => taxYearOf(t.date))); ys.add(taxYearOf(today()));
+  return [...ys].sort().reverse();
+}
+function fillYearSelect(id) {
+  const cur = $(id).value || taxYearOf(today());
+  $(id).innerHTML = yearsWithData().map((y) => `<option>${y}</option>`).join('');
+  $(id).value = yearsWithData().includes(cur) ? cur : taxYearOf(today());
+}
+function renderTrips() {
+  fillYearSelect('f-year');
+  const q = $('f-q').value.trim().toLowerCase();
+  const rows = yearTrips($('f-year').value)
+    .filter((t) => !q || [t.from, t.to, t.purpose, t.client].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const vName = (id) => esc(state.vehicles.find((v) => v.id === id)?.reg || '');
+  $('trip-table').innerHTML = rows.length ? `<tr><th>Date</th><th>Journey</th><th>Purpose</th><th class="num">Miles</th><th></th></tr>` + rows.map((t) => `
+    <tr><td>${esc(t.date)}${t.periodEnd ? `<br><span class="muted">to ${esc(t.periodEnd)}</span>` : ''}</td>
+    <td>${t.from || t.to ? `${esc(t.from)} → ${esc(t.to)}${t.returnTrip ? ' ⇄' : ''}` : '<span class="muted">—</span>'}<br><span class="muted">${vName(t.vehicleId)}</span></td>
+    <td>${esc(t.purpose)}${t.client ? `<br><span class="muted">${esc(t.client)}</span>` : ''}</td>
+    <td class="num">${t.miles}</td><td><button class="del" data-id="${t.id}" aria-label="Delete trip">Delete</button></td></tr>`).join('')
+    : '<tr><td class="muted">No trips in this tax year yet.</td></tr>';
+}
+$('f-year').addEventListener('change', renderTrips);
+$('f-q').addEventListener('input', renderTrips);
+$('trip-table').addEventListener('click', (e) => {
+  const b = e.target.closest('.del'); if (!b) return;
+  if (!confirm('Delete this trip?')) return;
+  state.trips = state.trips.filter((t) => t.id !== b.dataset.id); save(); renderTrips(); renderQuick();
+});
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('btn-csv').addEventListener('click', () => {
+  const y = $('f-year').value;
+  download(`mileage-${y}.csv`, toCsv(yearTrips(y).sort((a, b) => a.date.localeCompare(b.date)), state.vehicles), 'text/csv');
+});
+$('btn-backup').addEventListener('click', () => download(`mileage-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'));
+$('in-restore').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.trips)) throw new Error();
+    if (!confirm(`Replace your current data with this backup (${s.trips.length} trips)?`)) return;
+    state = { vehicles: [], places: [], settings: {}, ...s }; save(); init(); renderTrips();
+  } catch { alert("That file isn't a Mileage Log backup."); }
+  e.target.value = '';
+});
+
+// ---------- tax ----------
+for (const id of ['s-income', 's-exp', 's-paye', 's-code']) {
+  $(id).value = state.settings[id] ?? '';
+  $(id).addEventListener('input', () => { state.settings[id] = $(id).value; save(); renderTax(); });
+}
+$('s-scot').checked = !!state.settings.scot;
+$('s-scot').addEventListener('change', () => { state.settings.scot = $('s-scot').checked; state.settings.scotManual = true; save(); renderTax(); });
+$('s-year').addEventListener('change', renderTax);
+
+function renderTax() {
+  if (!$('s-year').options.length) fillYearSelect('s-year');
+  const label = $('s-year').value;
+  const a = allowanceFor(label);
+  const r = a.rates;
+  $('s-allow').textContent = gbp(a.total);
+  $('s-allow-detail').textContent = `${a.miles.toLocaleString('en-GB')} business miles in ${label}. Cars and vans: ${Math.round(r.car.first * 100)}p for the first 10,000 miles per vehicle, ${Math.round(r.car.after * 100)}p after.`;
+  $('s-vehicles').innerHTML = a.vehicles.length > 1 || a.vehicles.some((v) => v.after > 0) ? `<tr><th>Vehicle</th><th class="num">Miles</th><th class="num">At ${Math.round(r.car.first * 100)}p</th><th class="num">At ${Math.round(r.car.after * 100)}p</th><th class="num">Claim</th></tr>` + a.vehicles.map((v) => {
+    const veh = state.vehicles.find((x) => x.id === v.id);
+    return `<tr><td>${esc(veh ? veh.reg : 'Unassigned')}</td><td class="num">${round1(v.miles)}</td><td class="num">${round1(v.first)}</td><td class="num">${round1(v.after)}</td><td class="num">${gbp(v.amount)}</td></tr>`;
+  }).join('') : '';
+
+  const tc = parseTaxCode($('s-code').value);
+  const cr = $('code-result');
+  if (tc) {
+    cr.className = 'result' + (tc.invalid ? ' err' : '');
+    cr.innerHTML = tc.invalid ? esc(tc.note) : `<b>${esc(tc.code)}</b>: ${tc.allowance != null ? `${gbp(tc.allowance).replace('.00', '')} tax-free on that job. ` : ''}${esc(tc.note)} ${tc.region === 'Scotland' ? 'S = Scottish taxpayer.' : tc.region === 'Wales' ? 'C = Welsh taxpayer (same rates as England).' : ''}`;
+    if (!state.settings.scotManual && !tc.invalid) { $('s-scot').checked = tc.region === 'Scotland'; state.settings.scot = $('s-scot').checked; }
+  } else cr.textContent = 'Self-employment income has no tax code: it\'s taxed through Self Assessment. A tax code only matters if you also have a PAYE job or pension.';
+
+  const income = +$('s-income').value || 0, exp = +$('s-exp').value || 0, paye = +$('s-paye').value || 0;
+  const out = $('s-tax-out');
+  if (!income) { out.innerHTML = '<p class="muted">Enter your self-employed income to see the tax saving.</p>'; $('s-mtd').innerHTML = ''; return; }
+  const e = taxEstimate({ selfEmployedIncome: income, otherExpenses: exp, payeIncome: paye, mileage: a.total, scottish: $('s-scot').checked });
+  out.innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${gbp(e.saving)}</b><small>tax + NI saved</small></div>
+      <div class="stat"><b>${Math.round(e.effectiveRate * 100)}%</b><small>of each £ claimed</small></div>
+      <div class="stat"><b>${gbp(e.with.due)}</b><small>est. bill on self-employment</small></div>
+    </div>
+    <table style="margin-top:10px">
+      <tr><th></th><th class="num">Without mileage</th><th class="num">With mileage</th></tr>
+      <tr><td>Taxable profit</td><td class="num">${gbp(e.without.profit)}</td><td class="num">${gbp(e.with.profit)}</td></tr>
+      <tr><td>Income tax on self-employment</td><td class="num">${gbp(e.without.incomeTaxOnSE)}</td><td class="num">${gbp(e.with.incomeTaxOnSE)}</td></tr>
+      <tr><td>Class 4 NI</td><td class="num">${gbp(e.without.class4)}</td><td class="num">${gbp(e.with.class4)}</td></tr>
+      <tr><td><b>Total</b></td><td class="num"><b>${gbp(e.without.due)}</b></td><td class="num"><b>${gbp(e.with.due)}</b></td></tr>
+    </table>
+    <p class="muted">The claim isn't cash back: it lowers your profit, so you save your marginal rate (${Math.round(e.effectiveRate * 100)}%) on it. PAYE tax on your job is assumed already paid through your tax code.</p>`;
+  // MTD for Income Tax: £50k from Apr 2026, £30k from Apr 2027, £20k from Apr 2028, each judged on the return two years earlier.
+  const yStart = parseInt(label, 10);
+  const firstYear = income > 50000 ? 2026 : income > 30000 ? 2027 : income > 20000 ? 2028 : null;
+  const link = '<a href="https://www.gov.uk/guidance/sign-up-your-business-for-making-tax-digital-for-income-tax" target="_blank" rel="noopener">Check on GOV.UK</a>';
+  $('s-mtd').innerHTML = firstYear == null ? '' : `<div class="note"><b>Making Tax Digital:</b> at this level of income (plus any rental income) you'll need MTD software and quarterly updates ${firstYear <= yStart ? 'if your return from two years earlier was also above the threshold' : `from April ${firstYear}`}. The threshold is £50,000 from April 2026, £30,000 from April 2027 and £20,000 from April 2028, judged on the return two years before. ${link}</div>`;
+}
+
+// ---------- vehicles ----------
+$('c-fuel').addEventListener('change', () => { const ev = $('c-fuel').value === 'electric'; $('eff-ev').hidden = !ev; $('eff-fuel').hidden = ev; });
+$('c-reg').addEventListener('input', () => { $('c-reg').value = $('c-reg').value.toUpperCase(); });
+const carFields = { reg: 'c-reg', type: 'c-type', make: 'c-make', model: 'c-model', fuel: 'c-fuel', cc: 'c-cc', co2: 'c-co2', mpg: 'c-mpg', ppl: 'c-ppl', kwh: 'c-kwh', ppk: 'c-ppk' };
+function clearCar() { for (const id of Object.values(carFields)) $(id).value = ''; $('c-type').value = 'car'; $('c-fuel').value = 'petrol'; $('c-id').value = ''; $('veh-title').textContent = 'Add a vehicle'; $('btn-car-new').hidden = true; $('c-fuel').dispatchEvent(new Event('change')); }
+$('btn-car-new').addEventListener('click', clearCar);
+$('btn-car').addEventListener('click', () => {
+  const v = { id: $('c-id').value || uid() };
+  for (const [k, id] of Object.entries(carFields)) v[k] = $(id).value.trim();
+  v.reg = normaliseReg(v.reg);
+  if (!v.reg && !v.make) { $('car-result').className = 'result err'; $('car-result').textContent = 'Enter at least the registration or make.'; return; }
+  const i = state.vehicles.findIndex((x) => x.id === v.id);
+  if (i >= 0) state.vehicles[i] = v; else state.vehicles.push(v);
+  if (!state.settings.lastVehicle) state.settings.lastVehicle = v.id;
+  // Trips logged before any vehicle existed join the first vehicle so the 10,000-mile count is right.
+  if (state.vehicles.length === 1) state.trips.forEach((t) => { if (!t.vehicleId) t.vehicleId = v.id; });
+  save(); vehicleOptions(); renderVehicles(); clearCar();
+  $('car-result').className = 'result'; $('car-result').textContent = 'Vehicle saved.';
+});
+function renderVehicles() {
+  const label = taxYearOf(today());
+  $('vehicle-list').innerHTML = state.vehicles.length ? state.vehicles.map((v) => {
+    const a = allowance(yearTrips(label).filter((t) => t.vehicleId === v.id).map((t) => ({ ...t, vehicleType: v.type })), label);
+    const cost = fuelCost({ miles: a.miles, mpg: +v.mpg, pencePerLitre: +v.ppl, kwhPer100mi: +v.kwh, pencePerKwh: +v.ppk, fuel: v.fuel });
+    const ppm = a.miles && cost != null ? (cost / a.miles) * 100 : null;
+    return `<div style="border-bottom:1px solid var(--line);padding:10px 0">
+      <b>${esc(v.reg)}</b> ${esc(v.make)} ${esc(v.model)} <span class="muted">· ${esc(v.fuel)}${v.cc ? ` · ${esc(v.cc)}cc` : ''}</span><br>
+      <span class="muted">${label}: ${a.miles} miles, claim ${gbp(a.total)}${ppm != null ? ` · ${v.fuel === 'electric' ? 'charging' : 'fuel'} cost about ${gbp(cost)} (${ppm.toFixed(1)}p/mile, vs ${Math.round(a.rates.car.first * 100)}p allowed)` : ''}</span><br>
+      <button class="btn secondary small" data-edit="${v.id}">Edit</button> <button class="del" data-delv="${v.id}">Remove</button></div>`;
+  }).join('') : '<p class="muted">No vehicles yet. You can log trips without one, but adding your vehicle keeps the 10,000-mile count right if you change cars.</p>';
+}
+$('vehicle-list').addEventListener('click', (e) => {
+  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-delv]');
+  if (ed) {
+    const v = state.vehicles.find((x) => x.id === ed.dataset.edit);
+    for (const [k, id] of Object.entries(carFields)) $(id).value = v[k] ?? '';
+    $('c-id').value = v.id; $('veh-title').textContent = 'Edit ' + (v.reg || 'vehicle'); $('btn-car-new').hidden = false;
+    $('c-fuel').dispatchEvent(new Event('change')); $('c-reg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  if (dl) {
+    const n = state.trips.filter((t) => t.vehicleId === dl.dataset.delv).length;
+    if (!confirm(n ? `Remove this vehicle? Its ${n} trips are kept but become unassigned.` : 'Remove this vehicle?')) return;
+    state.vehicles = state.vehicles.filter((v) => v.id !== dl.dataset.delv);
+    state.trips.forEach((t) => { if (t.vehicleId === dl.dataset.delv) t.vehicleId = null; });
+    save(); vehicleOptions(); renderVehicles();
+  }
+});
+// ---------- workplaces ----------
+const KIND = { home: 'Home', temporary: 'Temporary · claimable', permanent: 'Permanent · commuting' };
+function renderPlaces() {
+  const sorted = [...state.places].sort((a, b) => (a.kind === 'home' ? -1 : b.kind === 'home' ? 1 : a.name.localeCompare(b.name)));
+  $('place-list').innerHTML = sorted.length ? sorted.map((p) => `<div style="border-bottom:1px solid var(--line);padding:8px 0">
+    <b>${esc(p.name)}</b> <span class="muted">${esc(p.addr)}</span><br>
+    <span class="muted">${KIND[p.kind] || ''}${p.kind !== 'home' ? ` · ${p.miles ? esc(p.miles) + ' miles each way' : '<span style="color:var(--bad)">miles not set</span>'}` : ''}${p.keywords ? ` · matches: ${esc(p.keywords)}` : ''}</span><br>
+    <button class="btn secondary small" data-editp="${p.id}">Edit</button> <button class="del" data-delp="${p.id}">Remove</button></div>`).join('')
+    : '<p class="muted">No places yet. Start with Home, then each hospital, practice or client site.</p>';
+  $('shortcut-url').textContent = location.origin + location.pathname + '#shifts=';
+}
+function clearPlace() { for (const id of ['p-id', 'p-name', 'p-addr', 'p-keys', 'p-miles']) $(id).value = ''; $('p-kind').value = 'temporary'; $('btn-place-new').hidden = true; }
+$('btn-place-new').addEventListener('click', clearPlace);
+$('btn-place').addEventListener('click', () => {
+  const out = $('place-result');
+  const p = { id: $('p-id').value || uid(), name: $('p-name').value.trim(), addr: $('p-addr').value.trim(), kind: $('p-kind').value, keywords: $('p-keys').value.trim(), miles: $('p-miles').value ? round1(+$('p-miles').value) : '' };
+  if (!p.name) { out.className = 'result err'; out.textContent = 'Give the place a name.'; return; }
+  if (p.kind === 'home') state.places.forEach((x) => { if (x.kind === 'home' && x.id !== p.id) x.kind = 'temporary'; });
+  const i = state.places.findIndex((x) => x.id === p.id);
+  if (i >= 0) state.places[i] = p; else state.places.push(p);
+  save(); placeList(); renderPlaces(); clearPlace();
+  out.className = 'result'; out.textContent = `Saved ${p.name}.`;
+  if (pending) renderReview();
+});
+$('place-list').addEventListener('click', (e) => {
+  const ed = e.target.closest('[data-editp]'), dl = e.target.closest('[data-delp]');
+  if (ed) {
+    const p = state.places.find((x) => x.id === ed.dataset.editp);
+    $('p-id').value = p.id; $('p-name').value = p.name; $('p-addr').value = p.addr || ''; $('p-kind').value = p.kind; $('p-keys').value = p.keywords || ''; $('p-miles').value = p.miles || '';
+    $('btn-place-new').hidden = false; $('p-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  if (dl && confirm('Remove this place? Trips already logged are kept.')) {
+    state.places = state.places.filter((x) => x.id !== dl.dataset.delp); save(); placeList(); renderPlaces();
+  }
+});
+$('btn-place-calc').addEventListener('click', async () => {
+  const out = $('place-result');
+  const home = state.places.find((p) => p.kind === 'home');
+  const addr = $('p-addr').value.trim();
+  if (!home || !home.addr) { out.className = 'result err'; out.textContent = 'Save your Home (with its postcode) first.'; return; }
+  if (!addr) { out.className = 'result err'; out.textContent = 'Enter this place\'s address or postcode.'; return; }
+  out.className = 'result'; out.textContent = 'Working out the route…'; $('btn-place-calc').disabled = true;
+  try {
+    const a = await geocode(home.addr); await new Promise((r) => setTimeout(r, 1100)); const b = await geocode(addr);
+    let miles, how;
+    try { miles = (await routeMiles(a, b)).miles; how = 'driving route'; } catch { miles = haversineMiles(a, b) * 1.2; how = 'estimate: straight line × 1.2, check it'; }
+    $('p-miles').value = round1(miles); out.textContent = `${round1(miles)} miles each way (${how}). Tap Save place.`;
+  } catch (err) { out.className = 'result err'; out.textContent = (err instanceof TypeError ? "Couldn't reach the map service." : err.message) + ' Type the miles instead.'; }
+  finally { $('btn-place-calc').disabled = false; }
+});
+
+// ---------- shift import ----------
+let pending = null; // { events, picks: {key: placeId}, skip: Set }
+function startReview(events, source) {
+  const out = $('sh-result');
+  if (!events.length) { out.className = 'result err'; out.textContent = `No shifts found in ${source}.`; return; }
+  pending = { events, picks: {}, off: new Set() };
+  out.className = 'result'; out.textContent = `Read ${events.length} entries from ${source}.`;
+  renderReview(); show('shifts'); $('review-card').scrollIntoView({ block: 'start' });
+}
+function currentProposals() {
+  return proposeTrips(pending.events, state.places, state.trips, { returnTrip: $('r-return').checked, overrides: pending.picks });
+}
+function renderReview() {
+  if (!pending) { $('review-card').hidden = true; return; }
+  $('review-card').hidden = false;
+  const props = currentProposals();
+  const options = (sel) => '<option value="">Choose workplace…</option>' + state.places.filter((p) => p.kind !== 'home').map((p) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('review-table').innerHTML = '<tr><th></th><th>Date</th><th>Shift</th><th>Workplace</th><th class="num">Miles</th></tr>' + props.map((p) => {
+    const on = p.claimable && !p.duplicate && !pending.off.has(p.key);
+    return `<tr style="${p.duplicate ? 'opacity:.5' : ''}">
+      <td><input type="checkbox" data-k="${esc(p.key)}" ${on ? 'checked' : ''} ${p.claimable && !p.duplicate ? '' : 'disabled'}></td>
+      <td>${esc(p.date)}${p.event.time ? `<br><span class="muted">${esc(p.event.time)}</span>` : ''}</td>
+      <td>${esc(p.event.summary)}${p.event.location ? `<br><span class="muted">${esc(p.event.location)}</span>` : ''}</td>
+      <td><select data-pick="${esc(p.key)}">${options(p.place?.id)}</select>${p.duplicate ? '<br><span class="muted">Already imported</span>' : p.reason ? `<br><span class="muted">${esc(p.reason)}</span>` : ''}</td>
+      <td class="num">${p.claimable ? p.miles : '—'}</td></tr>`;
+  }).join('');
+  const ticked = props.filter((p) => p.claimable && !p.duplicate && !pending.off.has(p.key));
+  $('review-sum').textContent = `${ticked.length} of ${props.length} ready to add: ${round1(ticked.reduce((s, p) => s + p.miles, 0))} miles.`;
+}
+$('review-table').addEventListener('change', (e) => {
+  const cb = e.target.closest('[data-k]'), sel = e.target.closest('[data-pick]');
+  if (cb) { cb.checked ? pending.off.delete(cb.dataset.k) : pending.off.add(cb.dataset.k); }
+  if (sel) {
+    pending.picks[sel.dataset.pick] = sel.value || undefined;
+    // Learn: add the calendar location (or title) to that workplace's matches so next time it's automatic.
+    const ev = currentProposals().find((p) => p.key === sel.dataset.pick)?.event;
+    const place = state.places.find((x) => x.id === sel.value);
+    const word = (ev?.location || ev?.summary || '').split(',')[0].trim();
+    if (place && word && word.length >= 3 && !String(place.keywords || '').toLowerCase().includes(word.toLowerCase())) {
+      place.keywords = [place.keywords, word].filter(Boolean).join(', '); save();
+    }
+  }
+  renderReview();
+});
+$('r-return').addEventListener('change', renderReview);
+$('btn-clear-review').addEventListener('click', () => { pending = null; renderReview(); });
+$('btn-add-shifts').addEventListener('click', () => {
+  const props = currentProposals().filter((p) => p.claimable && !p.duplicate && !pending.off.has(p.key));
+  const home = state.places.find((p) => p.kind === 'home');
+  const vehicleId = $('r-vehicle').value || null;
+  for (const p of props) state.trips.push({
+    id: uid(), date: p.date, miles: p.miles, vehicleId, shiftKey: p.key,
+    from: home?.name || 'Home', to: p.place.name, returnTrip: $('r-return').checked,
+    purpose: p.event.summary || 'Shift', client: p.place.name,
+  });
+  save(); renderQuick();
+  $('review-result').className = 'result'; $('review-result').textContent = `Added ${props.length} trips (${round1(props.reduce((s, p) => s + p.miles, 0))} miles).`;
+  pending = null; setTimeout(renderReview, 2500);
+});
+$('sh-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  startReview(parseIcs(await f.text()), f.name); e.target.value = '';
+});
+$('btn-read-shifts').addEventListener('click', () => startReview(parseShiftText($('sh-text').value), 'the pasted text'));
+function importFromHash() {
+  const m = /^#shifts=(.*)$/s.exec(location.hash);
+  if (!m) return;
+  let text = m[1];
+  try { text = decodeURIComponent(text); } catch {}
+  history.replaceState(null, '', location.pathname);
+  startReview(parseShiftText(text), 'your Shortcut');
+}
+window.addEventListener('hashchange', importFromHash);
+
+function init() { vehicleOptions(); placeList(); renderQuick(); fillYearSelect('s-year'); }
+init();
+importFromHash();
+</script>
+</body>
+</html>
