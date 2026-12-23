@@ -15,6 +15,24 @@ services:
       BURROW_WALL_NETS: 127.0.0.1,::1,private
       # Sample calendar, photos, weather and music. Set to off once you use it for real.
       BURROW_DEMO_MODE: ${BURROW_DEMO_MODE:-on}
+      # Lights, routines and music (the Home tab). Both come from .env.
+      BURROW_HASS_URL: ${BURROW_HASS_URL:-}
+      BURROW_HASS_TOKEN: ${BURROW_HASS_TOKEN:-}
+      # Whose song catalogue the music search uses.
+      BURROW_MUSIC_COUNTRY: ${BURROW_MUSIC_COUNTRY:-GB}
+    restart: unless-stopped
+
+  # Only with COMPOSE_PROFILES=home in .env. Leave it off if you already run Home Assistant.
+  homeassistant:
+    image: homeassistant/home-assistant:2026.12
+    profiles: [home]
+    ports:
+      - "8123:8123"
+    volumes:
+      - home:/config
+    environment:
+      TZ: ${BURROW_TZ:-Europe/London}
     restart: unless-stopped
 volumes:
   data:
+  home:

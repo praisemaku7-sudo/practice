@@ -5,7 +5,7 @@
 
   var P = window.Planner;
   var API = '/api/panel';
-  var TABS = [['today', 'Today'], ['calendar', 'Calendar'], ['chores', 'Chores'], ['shopping', 'Shopping'], ['year', 'Year']];
+  var TABS = [['today', 'Today'], ['calendar', 'Calendar'], ['chores', 'Chores'], ['shopping', 'Shopping'], ['home', 'Home'], ['year', 'Year']];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -17,6 +17,7 @@
   var S = {
     view: 'today', panel: null, shop: null, plan: { items: [], birthdays: [], people: [] }, months: {},
     tz: undefined, today: null, month: null, day: null, year: null, part: 'plans',
+    home: null, homeSays: '', words: '', found: null, to: 'all',
     pass: null, list: null, rewards: null, lost: false, seen: Date.now()
   };
   var el = {};
@@ -698,6 +699,81 @@
         h('button.word', { type: 'button', onclick: function () { if (!busy) { pin = pin.slice(0, -1); draw(); } } }, 'Delete')), say));
   }
 
+  // ── home: lights, routines and music, through Home Assistant ──
+
+  var BOARD = '/m/map/board';
+  function gotHome(home) { S.home = home; S.homeSays = ''; if (S.view === 'home' && !typing()) render(); }
+  function typing() { return document.activeElement && document.activeElement.tagName === 'INPUT'; }
+  function loadHome() {
+    return call(BOARD).then(gotHome, function (e) { S.homeSays = e.message; if (S.view === 'home' && !typing()) render(); });
+  }
+  /** One tap, one command: the button waits until the house has answered. */
+  function tell(path, body, node) {
+    if (node) node.disabled = true;
+    return call(BOARD + path, 'POST', body).then(function (home) { gotHome(home); }, function (e) { complain(e); if (node) node.disabled = false; });
+  }
+  function lightTile(t) {
+    var turns = t.kind === 'light' || t.kind === 'switch';
+    return h('button.thing', {
+      type: 'button', 'class': turns && t.on ? 'lit' : '', disabled: t.online ? undefined : '', 'aria-pressed': turns ? String(t.on) : undefined,
+      onclick: function () { var at = this; tell('/press', turns ? { id: t.id, on: !t.on } : { id: t.id }, at).then(function () { if (!turns) at.disabled = false; }); if (!turns) toast(t.name + ' started.'); }
+    }, h('b', null, t.name), h('span', null, !t.online ? 'Not answering' : turns ? (t.area ? t.area + (t.on ? ', on' : ', off') : t.on ? 'On' : 'Off') : 'Tap to start'));
+  }
+  function play(words, by) {
+    var names = S.home.speakers.filter(function (s) { return s.id === S.to; });
+    return call(BOARD + '/play', 'POST', { to: S.to, words: words, by: by || undefined }).then(function () {
+      toast('Asked Alexa for ' + words + (names.length ? ' on ' + names[0].name : ' everywhere') + '.');
+      setTimeout(loadHome, 4000);
+    }).catch(complain);
+  }
+  function searchMusic(e) {
+    e.preventDefault();
+    var words = S.words.trim();
+    if (!words) return;
+    if (document.activeElement) document.activeElement.blur();
+    S.found = { words: words, list: null, says: 'Looking…' }; render();
+    call(BOARD + '/search?q=' + encodeURIComponent(words)).then(function (a) { return { words: words, list: a.found, says: a.found.length ? '' : 'Nothing by that name. Alexa may still know it.' }; },
+      function (err) { return { words: words, list: [], says: err.message }; })
+      .then(function (found) { if (S.found && S.found.words === words) { S.found = found; if (S.view === 'home') render(); } });
+  }
+  function song(words, by, first) {
+    return h('li', null, h('button.row', { type: 'button', onclick: function () { play(words, by); } },
+      h('span.grow', null, h('b', null, first ? 'Play “' + words + '”' : words), h('span.soft.small', null, first ? 'Alexa picks the best match' : by || 'Artist')), h('span.play', { 'aria-hidden': 'true' }, '▶\uFE0E')));
+  }
+  function playingRow(s) {
+    var control = function (words, label, action, more) {
+      return h('button.btn.round', { type: 'button', 'aria-label': label + ' on ' + s.name, onclick: function () { var b = { id: s.id, action: action }; if (more !== undefined) b.volume = more; tell('/control', b, this); } }, words);
+    };
+    var on = s.state === 'playing', can = function (k) { return s.can.indexOf(k) >= 0; };
+    return h('div.player', null, h('div', null, h('b', null, s.title || s.name), h('span.soft.small', null, (s.title ? [s.artist, s.name].filter(Boolean).join(', ') : 'Nothing playing'))),
+      h('div.keys2', null, on && can('pause') ? control('❚❚', 'Pause', 'pause') : !on && s.title && can('play') ? control('▶\uFE0E', 'Play', 'play') : null,
+        can('next') && s.title ? control('⏭\uFE0E', 'Next', 'next') : null,
+        s.volume === null ? null : [control('−', 'Quieter', 'volume', Math.max(0, s.volume - 10)), h('span.count', { style: 'margin:0 8px' }, s.volume), control('+', 'Louder', 'volume', Math.min(100, s.volume + 10))]));
+  }
+  function homeView() {
+    var home = S.home;
+    if (!home) return h('p.empty', null, S.homeSays || 'Asking the house…');
+    if (!home.connected) return h('div', null, h('h1', null, 'Lights and music'), h('p.empty', null, 'These need Home Assistant on the home computer. The guide in burrow/README.md has the steps.'));
+    var turns = function (t) { return t.kind === 'light' || t.kind === 'switch'; };
+    var lights = home.things.filter(turns), routines = home.things.filter(function (t) { return !turns(t); });
+    var speakers = home.speakers.filter(function (s) { return s.online; }), single = speakers.filter(function (s) { return !s.group; });
+    if (S.to !== 'all' && !speakers.some(function (s) { return s.id === S.to; })) S.to = 'all';
+    var box = h('input', { 'aria-label': 'Song, artist or playlist', placeholder: 'Song, artist or playlist', maxlength: 100, autocomplete: 'off', oninput: function () { S.words = this.value; } });
+    box.value = S.words;
+    return h('div', null, S.homeSays ? h('p.empty', { role: 'alert' }, S.homeSays) : null, h('div.today', null,
+      h('div', null,
+        routines.length ? h('section', null, h('h2', null, 'Routines'), h('div.things', null, routines.map(lightTile))) : null,
+        lights.length ? h('section', null, h('h2', null, 'Lights'), h('div.things', null, lights.map(lightTile))) : null,
+        home.things.length ? null : h('section', null, h('h2', null, 'Lights and routines'), h('p.empty', null, 'None chosen yet. In Home Assistant, give the ones you want here the label Board.'))),
+      h('div', null, h('section', null, h('h2', null, 'Music'), !speakers.length ? h('p.empty', null, 'No Alexa speakers found. Add Alexa Devices in Home Assistant.') : [
+        h('p.lab', { style: 'margin-top:0' }, 'Play on'),
+        picker([['all', 'All speakers']].concat(speakers.map(function (s) { return [s.id, s.name]; })), function (v) { return v === S.to; }, function (v) { S.to = v; }),
+        h('form.add', { onsubmit: searchMusic, style: 'margin-top:12px' }, box, h('button.btn.main', { type: 'submit' }, 'Search')),
+        S.found ? h('ul', null, song(S.found.words, '', true), S.found.says ? h('li.empty', null, S.found.says) : null, (S.found.list || []).map(function (x) { return song(x.title, x.by); })) : null,
+        h('div.head', { style: 'margin:22px 0 4px' }, h('h2', { style: 'flex:1;margin:0' }, 'Speakers'), button('Stop all', function () { tell('/control', { id: 'all', action: 'stop' }, this); })),
+        single.map(playingRow)]))));
+  }
+
   // ── loading and drawing ──
 
   function render() {
@@ -706,7 +782,7 @@
     }));
     drawSky();
     if (!S.panel) { fill(el.view, h('p.empty', null, S.lost ? 'Waiting for the home computer. The board comes back by itself.' : 'Opening…')); return; }
-    fill(el.view, { today: todayView, calendar: calendarView, chores: choresView, shopping: shoppingView, year: yearView }[S.view]());
+    fill(el.view, { today: todayView, calendar: calendarView, chores: choresView, shopping: shoppingView, home: homeView, year: yearView }[S.view]());
   }
   function go(view) {
     if (view !== 'chores' || S.view === 'chores') endPass();
@@ -714,6 +790,7 @@
     render();
     el.view.scrollTop = 0;
     if (view === 'calendar') loadMonth(S.month);
+    if (view === 'home') { S.words = ''; S.found = null; loadHome(); }
   }
   function loadPanel() {
     return call('').then(function (panel) {
@@ -743,6 +820,7 @@
   function refresh() {
     var next = S.today && P.shift(S.today, 7).slice(0, 7);
     return loadPanel().then(function () {
+      if (S.view === 'home') loadHome();
       var asks = [loadShop(), loadPlan(), loadMonth(S.today.slice(0, 7))];
       if (next && next !== S.today.slice(0, 7)) asks.push(loadMonth(next));
       return Promise.all(asks);

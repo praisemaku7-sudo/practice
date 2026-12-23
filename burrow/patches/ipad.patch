@@ -481,6 +481,206 @@ index 45db146..de8cf93 100644
    return null;
  }
  
+diff --git a/server/modules/map/board.ts b/server/modules/map/board.ts
+new file mode 100644
+index 0000000..bdf11b1
+--- /dev/null
++++ b/server/modules/map/board.ts
+@@ -0,0 +1,173 @@
++/**
++ * THE IPAD BOARD'S HOME TAB: lights, routines and music on the family's Echo speakers, through Home Assistant.
++ *
++ * Lights, switches, buttons (an Alexa routine is one), scenes and scripts appear only when a parent gives them the
++ * label "Board" in Home Assistant, so a routine that opens the garage stays off the wall unless somebody puts it there.
++ * Speakers come from Home Assistant's own Alexa Devices integration and need no label.
++ */
++
++import { badRequest, HttpError, json, notFound } from '../../lib/http.ts';
++import { inNets, wallNets } from '../../lib/nets.ts';
++import { audit } from '../../audit.ts';
++import type { Actor } from '../../auth.ts';
++import type { PanelApiCtx } from '../../module.ts';
++
++export const READY: boolean = true;
++
++const WALL = {
++  kind: 'agent',
++  id: 'panel',
++  name: 'Kitchen panel',
++  scopes: [],
++} as const satisfies Actor;
++const KINDS = ['light', 'switch', 'button', 'scene', 'script'] as const;
++/** Home Assistant's MediaPlayerEntityFeature bits. */
++const CAN = { pause: 1, previous: 16, next: 32, search: 512, play: 16384 } as const;
++const TEMPLATE = `{% set ns = namespace(things=[], speakers=[]) %}
++{%- for e in label_entities('Board') | sort if e.split('.')[0] in ['light','switch','button','scene','script'] and states[e] is not none %}
++{%- set ns.things = ns.things + [{'id': e, 'state': states(e), 'area': area_name(e), 'name': (entity_name(e) if e.startswith('button.') else none) or state_attr(e, 'friendly_name') or e}] %}
++{%- endfor %}
++{%- for e in integration_entities('alexa_devices') | sort if e.startswith('media_player.') and states[e] is not none %}
++{%- set ns.speakers = ns.speakers + [{'id': e, 'device': device_id(e), 'state': states(e), 'name': device_name(e) or state_attr(e, 'friendly_name') or e, 'title': state_attr(e, 'media_title'), 'artist': state_attr(e, 'media_artist'), 'volume': state_attr(e, 'volume_level'), 'features': state_attr(e, 'supported_features') or 0}] %}
++{%- endfor %}
++{{ {'things': ns.things, 'speakers': ns.speakers} | to_json }}`;
++
++type Thing = { id: string; state: string; area: string | null; name: string };
++type Speaker = { id: string; device: string; state: string; name: string; title: string | null; artist: string | null; volume: number | null; features: number };
++
++function house(): { url: string; token: string } | null {
++  const url = process.env.BURROW_HASS_URL?.trim(), token = process.env.BURROW_HASS_TOKEN?.trim();
++  return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
++}
++
++async function ask(path: string, body: unknown): Promise<string> {
++  const at = house();
++  if (!at) throw new HttpError(409, 'Home Assistant is not connected yet.', 'not_set_up');
++  let answer: Response;
++  try {
++    answer = await fetch(`${at.url}/api/${path}`, {
++      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12_000),
++      headers: { authorization: `Bearer ${at.token}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
++    });
++  } catch { throw new HttpError(503, 'Home Assistant is not answering.', 'house_unavailable'); }
++  if (answer.status === 401 || answer.status === 403) throw new HttpError(502, 'Home Assistant did not accept the key. It needs one from an administrator.', 'house_refused');
++  if (!answer.ok) throw new HttpError(502, 'That did not work. Home Assistant or Amazon turned it down.', 'house_refused');
++  return answer.text();
++}
++const act = (service: string, data: Record<string, unknown>) => ask(`services/${service}`, data);
++
++async function read(): Promise<{ things: Thing[]; speakers: Speaker[] }> {
++  try { return JSON.parse(await ask('template', { template: TEMPLATE })); }
++  catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(502, 'Home Assistant gave an answer the board cannot read.', 'house_refused'); }
++}
++
++/** A speaker group cannot be sent a search; only a real Echo can. */
++const isGroup = (s: Speaker) => !(s.features & CAN.search);
++const online = (s: { state: string }) => s.state !== 'unavailable';
++
++async function view() {
++  if (!house()) return { connected: false, things: [], speakers: [] };
++  const { things, speakers } = await read();
++  return {
++    connected: true,
++    things: things.map((t) => ({ id: t.id, name: t.name, area: t.area, kind: t.id.split('.')[0], on: t.state === 'on', online: online(t) })),
++    speakers: speakers.map((s) => ({
++      // An Echo that is switched off reports no features, so whether it is a group is only known while it is on.
++      id: s.id, name: s.name, group: online(s) && isGroup(s), online: online(s), state: s.state, title: s.title, artist: s.artist,
++      volume: s.volume === null ? null : Math.round(s.volume * 100),
++      can: (['pause', 'previous', 'next', 'play'] as const).filter((k) => s.features & CAN[k]),
++    })),
++  };
++}
++
++/** Only words a person might say: no punctuation that could end one command and begin another. */
++export function sayable(raw: unknown): string {
++  const words = typeof raw === 'string' ? raw.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}'’& -]+/gu, ' ').replace(/\s+/g, ' ').trim() : '';
++  if (!words || words.length > 120) throw badRequest('Type a song, an artist or a playlist.');
++  return words;
++}
++
++/** Songs and artists from Apple's public catalogue: Alexa plays the best match for a phrase but lists nothing. */
++async function search(raw: string | null) {
++  const term = sayable(raw), country = /^[A-Za-z]{2}$/.test(process.env.BURROW_MUSIC_COUNTRY ?? '') ? process.env.BURROW_MUSIC_COUNTRY! : 'GB';
++  const find = async (entity: string, limit: number): Promise<Record<string, unknown>[]> => {
++    const answer = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term, country, media: 'music', entity, limit: String(limit) })}`, { signal: AbortSignal.timeout(6_000) });
++    if (!answer.ok) throw new Error(`search ${answer.status}`);
++    const found = (await answer.json() as { results?: unknown }).results;
++    return Array.isArray(found) ? found : [];
++  };
++  let artists, songs;
++  try { [artists, songs] = await Promise.all([find('musicArtist', 2), find('song', 12)]); }
++  catch { throw new HttpError(502, 'The song list is not available. You can still play what you typed.', 'search_unavailable'); }
++  const seen = new Set<string>(), out: { title: string; by: string | null }[] = [];
++  const add = (title: unknown, by: unknown) => {
++    if (typeof title !== 'string' || !title) return;
++    const key = `${title}|${by ?? ''}`.toLowerCase();
++    if (!seen.has(key)) { seen.add(key); out.push({ title, by: typeof by === 'string' ? by : null }); }
++  };
++  artists.forEach((a) => add(a.artistName, null));
++  songs.forEach((s) => add(s.trackName, s.artistName));
++  return out.slice(0, 10);
++}
++
++export async function boardPanelApi(ctx: PanelApiCtx): Promise<Response | null> {
++  if (ctx.subPath !== '/board' && !ctx.subPath.startsWith('/board/')) return null;
++  if (!inNets(ctx.ip || '127.0.0.1', wallNets() ?? '127.0.0.1,::1')) throw notFound('no such panel route');
++  const what = `${ctx.method} ${ctx.subPath}`;
++  if (what === 'GET /board') return json(await view());
++  if (what === 'GET /board/search') return json({ found: await search(new URL(ctx.req.url).searchParams.get('q')) });
++  const note = (action: string, target: string | null, meta: Record<string, unknown> = {}) => audit(ctx.db, WALL, `map.board.${action}`, target, meta);
++
++  if (what === 'POST /board/press') {
++    const body = await ctx.body<{ id?: unknown; on?: unknown }>();
++    const thing = (await read()).things.find((t) => t.id === body?.id);
++    const kind = thing?.id.split('.')[0] as (typeof KINDS)[number];
++    if (!thing) throw notFound('That is not on the board any more.');
++    const turns = kind === 'light' || kind === 'switch';
++    if (turns && typeof body.on !== 'boolean') throw badRequest('on or off');
++    await act(turns ? `${kind}/turn_${body.on ? 'on' : 'off'}` : kind === 'button' ? 'button/press' : `${kind}/turn_on`, { entity_id: thing.id });
++    note('press', thing.id, turns ? { on: body.on } : {});
++    return json(await view());
++  }
++
++  if (what === 'POST /board/play') {
++    const body = await ctx.body<{ to?: unknown; words?: unknown; by?: unknown }>();
++    // A song from the list: "(Remastered 2011)" and the like only confuse Alexa.
++    const listed = typeof body?.by === 'string' && body.by !== '', bare = listed ? String(body.words).replace(/\s*(\(.*?\)|\[.*?\]| - .*$)/g, '') : '';
++    const words = listed ? `${sayable(bare || body.words)} by ${sayable(body.by)}` : sayable(body?.words);
++    const { speakers } = await read(), echoes = speakers.filter((s) => online(s) && !isGroup(s));
++    const to = body.to === 'all' ? null : speakers.find((s) => s.id === body.to && online(s));
++    if (to === undefined) throw notFound('That speaker is not there. Is it switched on?');
++    if (!echoes.length) throw new HttpError(409, 'No Echo is switched on.', 'no_speaker');
++    // Several speakers in time with each other is Alexa's own multi-room music, and that is started by asking any one Echo.
++    const asked = to && !isGroup(to) ? to : echoes[0]!;
++    const command = `play ${words}${to === null ? ' everywhere' : to === asked ? '' : ` on ${sayable(to.name)}`}`;
++    await act('alexa_devices/send_text_command', { device_id: asked.device, text_command: command });
++    note('play', to?.id ?? 'all');
++    return json({ ok: true, command });
++  }
++
++  if (what === 'POST /board/control') {
++    const body = await ctx.body<{ id?: unknown; action?: unknown; volume?: unknown }>();
++    const { speakers } = await read(), here = speakers.filter(online);
++    if (body?.action === 'stop' && body.id === 'all') {
++      const ids = here.filter((s) => !isGroup(s)).map((s) => s.id);
++      if (ids.length) await act('media_player/media_stop', { entity_id: ids });
++      note('stop', 'all');
++      return json(await view());
++    }
++    const speaker = here.find((s) => s.id === body?.id);
++    if (!speaker) throw notFound('That speaker is not there. Is it switched on?');
++    if (body.action === 'volume') {
++      if (typeof body.volume !== 'number' || !Number.isInteger(body.volume) || body.volume < 0 || body.volume > 100) throw badRequest('volume is 0 to 100');
++      await act('media_player/volume_set', { entity_id: speaker.id, volume_level: body.volume / 100 });
++    } else {
++      const service = { pause: 'media_pause', play: 'media_play', next: 'media_next_track', previous: 'media_previous_track' }[String(body.action)];
++      if (!service || !(speaker.features & CAN[body.action as 'pause'])) throw badRequest('That speaker cannot do that now.');
++      await act(`media_player/${service}`, { entity_id: speaker.id });
++    }
++    note('control', speaker.id, { action: body.action });
++    return json(await view());
++  }
++  return null;
++}
+diff --git a/server/modules/map/index.ts b/server/modules/map/index.ts
+index d4b92d6..f6de23a 100644
+--- a/server/modules/map/index.ts
++++ b/server/modules/map/index.ts
+@@ -43,6 +43,7 @@ import {
+   reprojectV2MapEntity,
+ } from './placement-migration.ts';
+ import { firstPanelAnswer, withLaneFields } from '../../lib/lane-seams.ts';
++import * as board from './board.ts';
+ import * as timerStart from './timer-start.ts';
+ import * as weather from './weather.ts';
+ import { houseControlRoutes } from './controls.ts';
+@@ -1580,7 +1581,7 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+   }
+ 
+   // The lanes' wall routes, each only while its lane is on (wall beats Skylight, foundation A-R1).
+-  return firstPanelAnswer(ctx, () => null, [[timerStart, timerStart.timerStartPanelApi]]);
++  return firstPanelAnswer(ctx, () => null, [[board, board.boardPanelApi], [timerStart, timerStart.timerStartPanelApi]]);
+ }
+ 
+ export const map: BurrowModule = {
 diff --git a/server/modules/reserved-migrations.ts b/server/modules/reserved-migrations.ts
 index 79e5c87..ac8031f 100644
 --- a/server/modules/reserved-migrations.ts
@@ -599,6 +799,127 @@ index d8cc5f1..77aa500 100644
      expect(
        calendar.routes.map(({ method, path, scope, admin }) => ({ method, path, scope, admin })),
      ).toEqual([
+diff --git a/test/ipad-board-home.test.ts b/test/ipad-board-home.test.ts
+new file mode 100644
+index 0000000..d85718b
+--- /dev/null
++++ b/test/ipad-board-home.test.ts
+@@ -0,0 +1,115 @@
++/** The iPad board's Home tab (`server/modules/map/board.ts`), against a stand-in for Home Assistant. */
++
++import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
++import { sayable } from '../server/modules/map/board.ts';
++import { cleanupWall, removeWallDir, wallHouse } from './fixtures/calendar-wall.ts';
++
++const KITCHEN = { id: 'media_player.kitchen', device: 'dev_k', state: 'playing', name: 'Kitchen', title: 'Waterloo', artist: 'ABBA', volume: 0.4, features: 512 | 1 };
++const LOUNGE = { ...KITCHEN, id: 'media_player.lounge', device: 'dev_l', state: 'idle', name: 'Lounge', title: null, artist: null, features: 512 };
++const GROUP = { ...LOUNGE, id: 'media_player.downstairs', device: 'dev_g', name: 'Downstairs', volume: null, features: 4096 };
++let speakers = [GROUP, KITCHEN, LOUNGE], calls: [string, Record<string, unknown>][] = [], refuse = 0;
++const things = [
++  { id: 'button.movie_lights', state: 'unknown', area: null, name: 'Movie lights' },
++  { id: 'light.lamp', state: 'on', area: 'Lounge', name: 'Lamp' },
++];
++const ha = Bun.serve({
++  port: 0, hostname: '127.0.0.1',
++  async fetch(req) {
++    if (refuse) return new Response('no', { status: refuse });
++    if (req.headers.get('authorization') !== 'Bearer key') return new Response('no', { status: 401 });
++    const path = new URL(req.url).pathname, body = await req.json() as Record<string, unknown>;
++    if (path === '/api/template') return new Response(JSON.stringify({ things, speakers }));
++    calls.push([path.replace('/api/services/', ''), body]);
++    return Response.json([]);
++  },
++});
++const realFetch = globalThis.fetch;
++const house = () => {
++  const h = wallHouse();
++  // The fixture forbids the network; this lane may reach its stand-in and the song catalogue.
++  globalThis.fetch = (async (url: string, init?: RequestInit) => {
++    if (url.startsWith('https://itunes.apple.com/')) {
++      if (url.includes('fail')) throw new Error('down');
++      return Response.json({ results: url.includes('musicArtist') ? [{ artistName: 'ABBA' }] : [{ trackName: 'Waterloo', artistName: 'ABBA' }, { trackName: 'Waterloo', artistName: 'ABBA' }] });
++    }
++    if (url.startsWith(String(ha.url))) return realFetch(url, init);
++    throw new Error('network');
++  }) as typeof fetch;
++  process.env.BURROW_WALL_NETS = '192.0.2.0/24';
++  return (method: string, path = '', body?: unknown, ip = '192.0.2.42') => h.app.fetch(new Request(`http://burrow.local/api/panel/m/map/board${path}`, {
++    method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
++  }), ip);
++};
++
++beforeEach(() => { calls = []; refuse = 0; speakers = [GROUP, KITCHEN, LOUNGE]; process.env.BURROW_HASS_URL = String(ha.url); process.env.BURROW_HASS_TOKEN = 'key'; });
++afterEach(() => { cleanupWall(); globalThis.fetch = realFetch; delete process.env.BURROW_HASS_URL; delete process.env.BURROW_HASS_TOKEN; });
++afterAll(() => { void ha.stop(true); removeWallDir(); });
++
++test('without Home Assistant it says so, and another network gets nothing', async () => {
++  const ask = house();
++  delete process.env.BURROW_HASS_TOKEN;
++  expect(await (await ask('GET')).json()).toEqual({ connected: false, things: [], speakers: [] });
++  expect((await ask('GET', '', undefined, '198.51.100.50')).status).toBe(404);
++  expect((await ask('POST', '/press', { id: 'button.movie_lights' }, '198.51.100.50')).status).toBe(404);
++  expect(calls).toEqual([]);
++});
++
++test('it shows what is labelled, tells a group from an Echo, and never hands out the key', async () => {
++  const text = await (await house()('GET')).text(), view = JSON.parse(text);
++  expect(view.things.map((t: { kind: string; on: boolean }) => [t.kind, t.on])).toEqual([['button', false], ['light', true]]);
++  expect(view.speakers.map((s: { name: string; group: boolean; can: string[] }) => [s.name, s.group, s.can])).toEqual([['Downstairs', true, []], ['Kitchen', false, ['pause']], ['Lounge', false, []]]);
++  expect(text).not.toContain('dev_k');
++  expect(text).not.toContain('Bearer');
++});
++
++test('it runs only what a parent labelled', async () => {
++  const ask = house();
++  expect((await ask('POST', '/press', { id: 'button.open_the_garage' })).status).toBe(404);
++  expect((await ask('POST', '/press', { id: 'light.lamp' })).status).toBe(400);
++  await ask('POST', '/press', { id: 'button.movie_lights' });
++  await ask('POST', '/press', { id: 'light.lamp', on: false });
++  expect(calls).toEqual([['button/press', { entity_id: 'button.movie_lights' }], ['light/turn_off', { entity_id: 'light.lamp' }]]);
++});
++
++test('music goes to one Echo, to a group or everywhere', async () => {
++  const ask = house();
++  await ask('POST', '/play', { to: LOUNGE.id, words: 'Waterloo (Remastered 2014)', by: 'ABBA' });
++  await ask('POST', '/play', { to: GROUP.id, words: 'jazz' });
++  await ask('POST', '/play', { to: 'all', words: 'jazz' });
++  expect(calls.map(([, b]) => [b.device_id, b.text_command])).toEqual([['dev_l', 'play Waterloo by ABBA'], ['dev_k', 'play jazz on Downstairs'], ['dev_k', 'play jazz everywhere']]);
++  speakers = [GROUP, { ...KITCHEN, state: 'unavailable' }, LOUNGE]; calls = [];
++  expect((await ask('POST', '/play', { to: KITCHEN.id, words: 'jazz' })).status).toBe(404);
++  await ask('POST', '/play', { to: 'all', words: 'jazz' });
++  expect(calls[0]![1].device_id).toBe('dev_l');
++  speakers = [];
++  expect((await ask('POST', '/play', { to: 'all', words: 'jazz' })).status).toBe(409);
++});
++
++test('a speaker does only what it can do now, and Stop all reaches every Echo', async () => {
++  const ask = house();
++  await ask('POST', '/control', { id: KITCHEN.id, action: 'pause' });
++  await ask('POST', '/control', { id: LOUNGE.id, action: 'volume', volume: 30 });
++  for (const bad of [{ id: LOUNGE.id, action: 'pause' }, { id: LOUNGE.id, action: 'volume', volume: 130 }, { id: LOUNGE.id, action: 'turn_off' }]) expect((await ask('POST', '/control', bad)).status).toBe(400);
++  await ask('POST', '/control', { id: 'all', action: 'stop' });
++  expect(calls).toEqual([
++    ['media_player/media_pause', { entity_id: KITCHEN.id }], ['media_player/volume_set', { entity_id: LOUNGE.id, volume_level: 0.3 }],
++    ['media_player/media_stop', { entity_id: [KITCHEN.id, LOUNGE.id] }],
++  ]);
++});
++
++test('search lists artists then songs once each; when it is down, or the house is, it says so', async () => {
++  const ask = house();
++  expect(await (await ask('GET', '/search?q=waterloo')).json()).toEqual({ found: [{ title: 'ABBA', by: null }, { title: 'Waterloo', by: 'ABBA' }] });
++  expect((await ask('GET', '/search?q=fail')).status).toBe(502);
++  expect((await ask('GET', '/search?q=')).status).toBe(400);
++  refuse = 401;
++  expect((await (await ask('GET')).json()).message).toContain('did not accept the key');
++  refuse = 500;
++  expect((await ask('GET')).status).toBe(502);
++});
++
++test('words sent to Alexa are only words', () => {
++  expect(sayable(' Beyoncé — “Halo”;\nstop. ')).toBe('Beyoncé Halo stop');
++  expect(sayable("Guns N' Roses & friends")).toBe("Guns N' Roses & friends");
++  for (const bad of ['', ' !? ', 'x'.repeat(121), 7, null]) expect(() => sayable(bad)).toThrow();
++});
 diff --git a/test/ipad-board.test.ts b/test/ipad-board.test.ts
 new file mode 100644
 index 0000000..ee68811

@@ -1,7 +1,7 @@
 # A family board for an old iPad
 
-One screen for the house: today, the family calendar, chores with rewards, shopping, dinner, and a year planner
-you can print. The server is NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow) (MIT), fixed at
+One screen for the house: today, the family calendar, chores with rewards, shopping, dinner, lights and music, and a year
+planner you can print. The server is NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow) (MIT), fixed at
 one version. The iPad board in front of it, and the planner, are made for this project.
 
 **The iPad is only the screen.** A computer at home that stays on (old laptop, Mac mini, NAS, Raspberry Pi 4 or 5)
@@ -48,7 +48,7 @@ If the page doesn't load, the computer's firewall is probably blocking port 7780
 
 ```bash
 cp family/family.example.json family/family.local.json      # then edit names, birthdays, PINs, chores, rewards
-echo BURROW_DEMO_MODE=off > .env                            # no more sample events, photos, weather or music
+echo BURROW_DEMO_MODE=off >> .env                           # no more sample events, photos, weather or music
 docker compose stop
 docker compose run --rm burrow bun run reset-family --yes   # starts again with your family
 docker compose up -d
@@ -73,6 +73,55 @@ Open **Year**. Everything takes a parent's PIN to change and can be read by anyo
 
 Events under **Calendar** reach 60 days ahead. Use the planner for anything later.
 
+## Lights and music (the Home tab)
+
+The board talks to [Home Assistant](https://www.home-assistant.io), and Home Assistant talks to Alexa. What you get:
+
+- **Your Alexa routines** as buttons. A routine that sets lights does the same when you tap it here.
+- **Music**: search for a song, or type anything you would say after "Alexa, play", and send it to one Echo, a speaker
+  group or all of them. Pause, next, volume and "Stop all" are there too.
+- **Lights** that Home Assistant itself can control, as on and off switches.
+
+### Set it up
+
+1. In the **Alexa app**, make the routines you want, such as "Movie lights". For "All speakers", set up a multi-room music
+   group there, and check that "Alexa, play music everywhere" works by voice.
+2. Your **Amazon account** needs two-step verification with an authenticator app. Home Assistant asks for its code once.
+3. Add these lines to `.env`, then run `docker compose up -d`. Skip the first if you already have Home Assistant, and
+   use its own address in the second.
+
+   ```
+   COMPOSE_PROFILES=home
+   BURROW_HASS_URL=http://homeassistant:8123
+   ```
+
+4. Open `http://localhost:8123` and make an account. Then **Settings → Devices & services → Add integration → Alexa
+   Devices**, and sign in with Amazon.
+5. Choose what the family may use: in **Settings → Devices & services → Entities**, select the routines, lights and
+   scenes, and give them a new label called **Board**. Nothing without that label reaches the board. Leave off anything
+   that opens a door or a garage.
+6. Open your profile (your name, bottom left) → **Security → Long-lived access tokens → Create token**. Add it to `.env`
+   as `BURROW_HASS_TOKEN=...` and run `docker compose up -d` again. The key can control your whole Home Assistant, so
+   never share it. Git ignores `.env`.
+
+### Nordlux lights
+
+- **The simple way**: connect Nordlux Smart to Alexa (Nordlux's own bridge is needed for that), then use the lamps in Alexa
+  routines and label those routines Board.
+- Automations made **inside the Nordlux app** cannot be read or started from outside it. They keep running as they are.
+  Make them again as Alexa routines to have them on the board.
+- Alexa does not pass other makers' lamps on to Home Assistant, so a Nordlux lamp has no switch of its own here. A
+  hobby project, [ha-nordlux-mesh](https://github.com/ludovicalchi/ha-nordlux-mesh), can add that over Bluetooth. It is
+  unofficial, needs Bluetooth hardware near the lamps and was not tried with this board.
+
+### Good to know
+
+- Amazon has no official way in, so the Alexa connection is unofficial. It can stop working when Amazon changes something.
+  Update Home Assistant if it does.
+- Music plays from the service set as default in the Alexa app, and that service decides how many speakers can play at once.
+- Search words go to Apple's public song catalogue, because Alexa has no list to show. Apple gets nothing else.
+- Anyone on your Wi-Fi can use these buttons, as they could by talking to an Echo.
+
 ## Parents' phones, and the original board
 
 - The board opens on a phone too, which is the easy way to type in plans.
@@ -83,8 +132,8 @@ Events under **Calendar** reach 60 days ahead. Use the planner for anything late
 
 ## What needs another service
 
-Your Google Calendar needs Google Cloud credentials, photos need [Immich](https://immich.app), weather and lights need
-Home Assistant, and music needs Music Assistant. Everything else works by itself. The settings are in upstream's
+Your Google Calendar needs Google Cloud credentials, photos need [Immich](https://immich.app), and weather, lights
+and music need Home Assistant (above). Everything else works by itself. The settings are in upstream's
 [`.env.example`](https://github.com/theNetworkChuck/the-burrow/blob/main/.env.example): add them to `.env` here and
 put `env_file: .env` under the service in `compose.yaml`.
 
@@ -98,5 +147,5 @@ port 7780 on your router.
 - `overlay/`: the iPad board. Plain HTML, CSS and JavaScript, because iPadOS 12 cannot run anything newer.
   The date sums are in `planner.js`, tested by `test/board-planner.test.js`.
 - `patches/ipad.patch`: changes to The Burrow's server and original board. The planner's storage, with backup and
-  restore; ticking off shopping; a family's own PINs kept when sample data is off; and colours and functions that
+  restore; ticking off shopping; lights and music through Home Assistant; a family's own PINs kept when sample data is off; and colours and functions that
   older Safari lacks.

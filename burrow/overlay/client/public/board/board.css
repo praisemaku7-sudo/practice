@@ -108,6 +108,22 @@ input:focus, select:focus { outline: none; border-color: var(--act); }
 .list2 { columns: 2; column-gap: 34px; }
 .list2 li { break-inside: avoid; -webkit-column-break-inside: avoid; }
 
+/* Home */
+.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-gap: 10px; }
+.thing { background: var(--field); border-radius: 20px; padding: 14px 16px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; }
+.thing b { font-size: 18px; line-height: 1.2; font-weight: 600; }
+.thing span { font-size: 14px; font-weight: 600; color: var(--soft); margin-top: 8px; }
+.thing.lit { background: var(--p2); color: var(--mark); }
+.thing.lit span { color: var(--mark); }
+.thing:disabled { opacity: .5; }
+.play { flex: none; color: var(--act); font-size: 20px; padding: 0 6px; }
+.row .grow > span { display: block; }
+.player { display: flex; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 10px 0; }
+.player > div:first-child { flex: 1 1 130px; padding-right: 10px; }
+.player b, .player div > span.soft { display: block; }
+.keys2 { display: flex; align-items: center; }
+.keys2 .btn + .btn { margin-left: 8px; }
+
 /* Year */
 .key { display: flex; flex-wrap: wrap; }
 .keys { flex: 1; }
@@ -173,7 +189,7 @@ label, .lab { display: block; font-size: 15px; font-weight: 600; margin: 14px 0 
   #sky-words { color: var(--ink); }
   .clock { font-size: 58px; }
   #tabs, #view { padding-left: 14px; padding-right: 14px; }
-  #tabs button { font-size: 14px; padding: 0; text-align: center; }
+  #tabs button { font-size: 13px; letter-spacing: -.02em; padding: 0; text-align: center; }
   .today, .two { display: block; }
   .today > div + div, .two > * + * { margin-top: 30px; }
   .head { flex-wrap: wrap; }
