@@ -34,6 +34,10 @@ Everything is stored **only on your phone** (IndexedDB). No account, no server, 
 
 A small standalone app for self-employed contractors and locums: log business trips (from → to with driving distance, miles only, or a total for a period), store your vehicles, and import shifts from a calendar (.ics file, pasted list, or an iPhone Shortcut) and turn them into trips using each saved workplace's distance from home (permanent workplaces are flagged as commuting), and see the HMRC simplified mileage claim for each tax year (55p for the first 10,000 miles, 25p after in 2026/27; 35p after from 2027/28) and what it saves in income tax plus Class 4 NI. It also has a checklist of GOV.UK steps for Self Assessment and Making Tax Digital. Data stays in the browser. Code: `public/mileage/` (calculations in `calc.js`, tests in `test/mileage.test.js`). Once deployed it is served at `https://<your-site>/mileage/`.
 
+## Family board for an old iPad (separate app in `burrow/`)
+
+Calendar, chores, shopping and a printable year planner on an old iPad, run by a computer at home with Docker. See [burrow/README.md](burrow/README.md).
+
 ## Use it on your iPhone
 
 1. Deploy it (below), open the URL in **Safari**, tap **Share → Add to Home Screen**.

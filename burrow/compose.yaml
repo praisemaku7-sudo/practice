@@ -1,0 +1,20 @@
+name: burrow
+services:
+  burrow:
+    build: .
+    ports:
+      - "7780:7780"
+    volumes:
+      - data:/app/var
+      - ./family:/family:ro
+    environment:
+      BURROW_TZ: ${BURROW_TZ:-Europe/London}
+      # Used once it exists; until then the sample family is loaded.
+      BURROW_FAMILY_CONFIG: /family/family.local.json
+      # Devices on your home network may use the wall without signing in.
+      BURROW_WALL_NETS: 127.0.0.1,::1,private
+      # Sample calendar, photos, weather and music. Set to off once you use it for real.
+      BURROW_DEMO_MODE: ${BURROW_DEMO_MODE:-on}
+    restart: unless-stopped
+volumes:
+  data:

@@ -1,0 +1,4 @@
+# Real names, birthdays and PINs. This repository is public.
+family/*
+!family/family.example.json
+.env

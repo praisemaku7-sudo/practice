@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Home">
+<link rel="apple-touch-icon" href="/ipad-icon.png">
+<title>Family board</title>
+<link rel="stylesheet" href="/board/board.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sky">
+    <svg id="scene" viewBox="0 0 320 768" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div id="sky-words"></div>
+  </aside>
+  <div id="work">
+    <nav id="tabs" aria-label="Board"></nav>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="sheet" hidden></div>
+<div id="toast" role="status" hidden></div>
+<div id="print"></div>
+<script src="/board/planner.js"></script>
+<script src="/board/board.js"></script>
+</body>
+</html>

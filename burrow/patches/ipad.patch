@@ -1,0 +1,934 @@
+diff --git a/bun.lock b/bun.lock
+index dcb4ec5..f3395bd 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -21,6 +21,7 @@
+         "@types/react": "^19.2.0",
+         "@types/react-dom": "^19.2.0",
+         "@vitejs/plugin-react": "^5.0.0",
++        "postcss": "8.5.23",
+         "typescript": "^5.9.0",
+         "vite": "^7.1.0",
+       },
+diff --git a/client/index.html b/client/index.html
+index f2f3e4b..1694e3e 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -6,6 +6,7 @@
+     <meta name="theme-color" content="#0d3b39" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-title" content="The Burrow" />
++    <link rel="apple-touch-icon" href="/ipad-icon.png" />
+     <title>The Burrow</title>
+   </head>
+   <body>
+diff --git a/client/public/ipad-icon.png b/client/public/ipad-icon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ffeddf9cd69903f468b6830782222e15fe69dd4
+GIT binary patch
+literal 2998
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/client/src/main.tsx b/client/src/main.tsx
+index e325230..1109671 100644
+--- a/client/src/main.tsx
++++ b/client/src/main.tsx
+@@ -1,3 +1,4 @@
++import './old-ipad.ts';
+ import { StrictMode } from 'react';
+ import { createRoot } from 'react-dom/client';
+ import { App } from './App.tsx';
+diff --git a/client/src/old-ipad.ts b/client/src/old-ipad.ts
+new file mode 100644
+index 0000000..8d5d3e6
+--- /dev/null
++++ b/client/src/old-ipad.ts
+@@ -0,0 +1,59 @@
++/**
++ * What an old iPad's Safari lacks, filled in before anything else runs (main.tsx imports this first).
++ *
++ *   Object.hasOwn       iPadOS 15.4      the weather mark
++ *   AbortSignal.timeout iPadOS 16        the note board, the new-build watch
++ *   Array.toSorted      iPadOS 16        the keeper's map
++ *   AbortSignal.any     iPadOS 17.4      the map's music sheet
++ *   crypto.randomUUID   https pages only, so no iPad on http://192.168.x.x has it, however new
++ */
++const define = (target: object, name: string, value: unknown) => {
++  if (!(name in target)) Object.defineProperty(target, name, { value, configurable: true, writable: true });
++};
++
++define(Object, 'hasOwn', (target: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(target, key));
++
++define(Array.prototype, 'toSorted', function toSorted<T>(this: T[], compare?: (a: T, b: T) => number) {
++  return Array.from(this).sort(compare);
++});
++
++// Old abort() takes no reason, so the reason is put on the signal itself for callers that read it.
++const abortWith = (controller: AbortController, reason: unknown) => {
++  if (controller.signal.aborted) return;
++  controller.abort(reason);
++  if (controller.signal.reason !== reason) {
++    Object.defineProperty(controller.signal, 'reason', { value: reason, configurable: true });
++  }
++};
++
++define(AbortSignal, 'timeout', (ms: number) => {
++  const controller = new AbortController();
++  setTimeout(() => abortWith(controller, new DOMException('The operation timed out.', 'TimeoutError')), ms);
++  return controller.signal;
++});
++
++define(AbortSignal, 'any', (signals: Iterable<AbortSignal>) => {
++  const controller = new AbortController();
++  const all = [...signals];
++  const stop = (event: Event) => finish(event.target as AbortSignal);
++  const finish = (from: AbortSignal) => {
++    for (const signal of all) signal.removeEventListener('abort', stop);
++    abortWith(controller, from.reason);
++  };
++  const already = all.find((signal) => signal.aborted);
++  if (already) finish(already);
++  else for (const signal of all) signal.addEventListener('abort', stop);
++  return controller.signal;
++});
++
++if (typeof crypto !== 'undefined') {
++  define(crypto, 'randomUUID', () => {
++    const bytes = crypto.getRandomValues(new Uint8Array(16));
++    bytes[6] = (bytes[6]! & 0x0f) | 0x40;
++    bytes[8] = (bytes[8]! & 0x3f) | 0x80;
++    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
++    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
++  });
++}
++
++export {};
+diff --git a/package.json b/package.json
+index 6b00e7c..773c98b 100644
+--- a/package.json
++++ b/package.json
+@@ -36,6 +36,7 @@
+     "@types/react": "^19.2.0",
+     "@types/react-dom": "^19.2.0",
+     "@vitejs/plugin-react": "^5.0.0",
++    "postcss": "8.5.23",
+     "typescript": "^5.9.0",
+     "vite": "^7.1.0"
+   }
+diff --git a/server/modules/calendar/004_planner.sql b/server/modules/calendar/004_planner.sql
+new file mode 100644
+index 0000000..b875806
+--- /dev/null
++++ b/server/modules/calendar/004_planner.sql
+@@ -0,0 +1,11 @@
++-- THE YEAR PLANNER. Exported as `calendar/planner.json`.
++--
++-- What a parent plans for the whole year on the iPad board: things that happen every week, birthdays, bills, single
++-- dates or holidays, and what the family is saving for. One row each; `data` is the kind's own fields as JSON, and
++-- `planner.ts` is the only reader and writer of its shape.
++CREATE TABLE calendar_planner (
++  id    TEXT PRIMARY KEY CHECK (length(id) = 23 AND id GLOB 'pl_*' AND substr(id, 4) NOT GLOB '*[^0-9a-f]*'),
++  kind  TEXT NOT NULL CHECK (kind IN ('weekly', 'birthday', 'bill', 'date', 'goal')),
++  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 40 AND title = trim(title)),
++  data  TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')
++);
+diff --git a/server/modules/calendar/index.ts b/server/modules/calendar/index.ts
+index 12b0b48..8cd48ac 100644
+--- a/server/modules/calendar/index.ts
++++ b/server/modules/calendar/index.ts
+@@ -40,6 +40,7 @@ import { laneFiles, laneList, unclaimedFiles, withLaneFields } from '../../lib/l
+ import type { TextNormalization } from '../../lib/text.ts';
+ import type { BurrowModule, Ctx, ExportFile, RestorePeople, ViewCtx } from '../../module.ts';
+ import * as countdowns from './countdowns.ts';
++import * as planner from './planner.ts';
+ import * as wallEvents from './wall-events.ts';
+ import * as wallWrite from './write/index.ts';
+ import { ensureFeeds, feedRow, viewFeed } from './feeds.ts';
+@@ -197,6 +198,7 @@ function exportCalendar(db: DB, text?: TextNormalization): ExportFile[] {
+   return [
+     ...(wallEvents.READY ? wallEvents.exportWallEvents(db, text) : []),
+     ...(countdowns.READY ? countdowns.exportCountdowns(db, text) : []),
++    ...(planner.READY ? planner.exportPlanner(db, text) : []),
+   ];
+ }
+ 
+@@ -207,11 +209,13 @@ function exportCalendar(db: DB, text?: TextNormalization): ExportFile[] {
+ function restoreCalendar(db: DB, files: readonly ExportFile[], people: RestorePeople, text: TextNormalization): void {
+   const events = laneFiles(files, wallEvents, wallEvents.FILES);
+   const counts = laneFiles(files, countdowns, countdowns.FILES);
+-  const unknown = unclaimedFiles(files, [events, counts]);
++  const plans = laneFiles(files, planner, planner.FILES);
++  const unknown = unclaimedFiles(files, [events, counts, plans]);
+   if (unknown.length) throw new Error(`calendar export holds files no reader knows: ${unknown.map(({ path }) => path).join(', ')}`);
+   db.transaction(() => {
+     if (wallEvents.READY) wallEvents.restoreWallEvents(db, events, people, text);
+     if (countdowns.READY) countdowns.restoreCountdowns(db, counts, people, text);
++    if (planner.READY) planner.restorePlanner(db, plans, people);
+   })();
+ }
+ 
+@@ -226,6 +230,7 @@ export const calendar: BurrowModule = {
+     },
+     ...laneList(wallEvents, wallEvents.MIGRATIONS),
+     ...laneList(countdowns, countdowns.MIGRATIONS),
++    ...laneList(planner, planner.MIGRATIONS),
+   ],
+   routes: [
+     { method: 'GET', path: '/state', scope: 'calendar:read', handler: (ctx) => stateView(ctx.db, nowMs(), { viewerId: actorPerson(ctx.actor) }) },
+diff --git a/server/modules/calendar/planner.ts b/server/modules/calendar/planner.ts
+new file mode 100644
+index 0000000..8b53c84
+--- /dev/null
++++ b/server/modules/calendar/planner.ts
+@@ -0,0 +1,190 @@
++/**
++ * THE YEAR PLANNER, a calendar lane for the iPad board (`/board.html`).
++ *
++ * The mirror holds 60 days ahead at most; this holds the year. Anyone on the house network reads it, as they read the
++ * rest of the wall. Only a parent's wall session (their PIN, `tasks/pin.ts`) writes it, and only from
++ * `BURROW_WALL_NETS`. The board works out which days each row falls on (`client/public/board/planner.js`).
++ */
++
++import { readFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { audit } from '../../audit.ts';
++import type { DB, Migration } from '../../db.ts';
++import { badRequest, forbidden, json, matchPath, notFound } from '../../lib/http.ts';
++import { rid } from '../../lib/ids.ts';
++import { inNets } from '../../lib/nets.ts';
++import { exactKeys, fileText, jsonArray, validDay } from '../../lib/restore.ts';
++import { hasLineBreak, type TextNormalization } from '../../lib/text.ts';
++import type { ExportFile, PanelApiCtx, RestorePeople } from '../../module.ts';
++import { wallActor } from '../tasks/pin.ts';
++
++export const READY: boolean = true;
++
++export const MIGRATIONS: Migration[] = [
++  { name: 'calendar/004_planner.sql', sql: readFileSync(join(import.meta.dir, '004_planner.sql'), 'utf8') },
++];
++
++const FILE = 'calendar/planner.json';
++export const FILES: readonly string[] = [FILE];
++
++const TITLE_MAX = 40;
++const MOST = 300;
++const MONEY_MAX = 10_000_000;
++const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
++
++export type PlannerItem =
++  /** `days` are 0 (Sunday) to 6; it runs from `from` to `until`, both included. */
++  | { kind: 'weekly'; title: string; days: number[]; from: string; until: string | null; time: string | null; person: string | null }
++  | { kind: 'birthday'; title: string; month: number; day: number }
++  /** Every `every` months on `day` (the last day of a shorter month), counted from the month of `from`. */
++  | { kind: 'bill'; title: string; day: number; every: number; from: string; until: string | null; amount: number | null }
++  | { kind: 'date'; title: string; from: string; until: string; person: string | null }
++  /** Whole pounds (or whatever the family counts in). */
++  | { kind: 'goal'; title: string; target: number; saved: number; by: string | null };
++
++const whole = (value: unknown, low: number, high: number): value is number =>
++  typeof value === 'number' && Number.isInteger(value) && value >= low && value <= high;
++const dayOr = (value: unknown): value is string | null => value === null || validDay(value);
++
++/** One planner row, checked whole. Every field is sent every time, so nothing is guessed. */
++export function readItem(raw: unknown): PlannerItem {
++  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw badRequest('a plan is an object');
++  const item = raw as Record<string, unknown>;
++  const title = typeof item.title === 'string' ? item.title.trim() : '';
++  if (!title || title.length > TITLE_MAX || hasLineBreak(title)) throw badRequest(`give it a name of 1 to ${TITLE_MAX} letters`);
++  const holds = (keys: string[]) => {
++    if (!exactKeys(item, ['kind', 'title', ...keys])) throw badRequest(`a ${String(item.kind)} plan has exactly ${keys.join(', ')}`);
++  };
++  const person = () => {
++    if (item.person !== null && typeof item.person !== 'string') throw badRequest('choose a person or nobody');
++    return item.person as string | null;
++  };
++  const span = () => {
++    if (!validDay(item.from) || !dayOr(item.until)) throw badRequest('choose real dates');
++    if (item.until !== null && item.until < item.from) throw badRequest('the last day comes after the first');
++  };
++  switch (item.kind) {
++    case 'weekly': {
++      holds(['days', 'from', 'until', 'time', 'person']);
++      span();
++      const days = item.days;
++      if (!Array.isArray(days) || !days.length || !days.every((d) => whole(d, 0, 6)) || new Set(days).size !== days.length) {
++        throw badRequest('choose at least one day of the week');
++      }
++      if (item.time !== null && (typeof item.time !== 'string' || !CLOCK.test(item.time))) throw badRequest('a time looks like 09:30');
++      return { kind: 'weekly', title, days: [...days].sort(), from: item.from as string, until: item.until as string | null, time: item.time as string | null, person: person() };
++    }
++    case 'birthday':
++      holds(['month', 'day']);
++      // 2024 had a 29 February, and so may a birthday.
++      if (!whole(item.month, 1, 12) || !whole(item.day, 1, new Date(Date.UTC(2024, item.month, 0)).getUTCDate())) throw badRequest('choose a real day and month');
++      return { kind: 'birthday', title, month: item.month, day: item.day };
++    case 'bill':
++      holds(['day', 'every', 'from', 'until', 'amount']);
++      span();
++      if (!whole(item.day, 1, 31)) throw badRequest('a bill falls on day 1 to 31');
++      if (!whole(item.every, 1, 12)) throw badRequest('a bill comes every 1 to 12 months');
++      if (item.amount !== null && !whole(item.amount, 0, MONEY_MAX)) throw badRequest('an amount is a whole number');
++      return { kind: 'bill', title, day: item.day, every: item.every, from: item.from as string, until: item.until as string | null, amount: item.amount as number | null };
++    case 'date':
++      holds(['from', 'until', 'person']);
++      span();
++      if (item.until === null) throw badRequest('choose real dates');
++      return { kind: 'date', title, from: item.from as string, until: item.until as string, person: person() };
++    case 'goal':
++      holds(['target', 'saved', 'by']);
++      if (!whole(item.target, 1, MONEY_MAX) || !whole(item.saved, 0, MONEY_MAX)) throw badRequest('an amount is a whole number');
++      if (!dayOr(item.by)) throw badRequest('choose a real date');
++      return { kind: 'goal', title, target: item.target, saved: item.saved, by: item.by };
++    default:
++      throw badRequest('choose what kind of plan it is');
++  }
++}
++
++type Row = { id: string; kind: string; title: string; data: string };
++const rows = (db: DB): Row[] => db.query<Row, []>('SELECT id, kind, title, data FROM calendar_planner ORDER BY kind, title, id').all();
++const itemOf = (row: Row) => ({ kind: row.kind, title: row.title, ...JSON.parse(row.data) }) as PlannerItem;
++const split = ({ kind, title, ...data }: PlannerItem) => ({ kind, title, data: JSON.stringify(data) });
++
++/** The planner, and the family's own birthdays: the day and month only, never the year. Never a guest's. */
++function plannerView(db: DB) {
++  const people = db.query<{ id: string; name: string; birthday: string | null; role: string }, []>(
++    // guests: filtered by helper: SQL role clause
++    "SELECT id, name, birthday, role FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort, name",
++  ).all();
++  return {
++    people: people.map(({ id, name, role }) => ({ id, name, parent: role === 'admin' })),
++    birthdays: people.filter(({ birthday }) => validDay(birthday))
++      .map(({ id, name, birthday }) => ({ person: id, title: name, month: Number(birthday!.slice(5, 7)), day: Number(birthday!.slice(8, 10)) })),
++    items: rows(db).map((row) => ({ id: row.id, ...itemOf(row) })),
++  };
++}
++
++export async function plannerPanelApi(ctx: PanelApiCtx): Promise<Response | null> {
++  if (ctx.subPath === '/planner' && ctx.method === 'GET') return json(plannerView(ctx.db));
++  const id = matchPath('/planner/:id', ctx.subPath)?.id;
++  const adding = ctx.subPath === '/planner' && ctx.method === 'POST';
++  if (!adding && !(id && (ctx.method === 'PUT' || ctx.method === 'DELETE'))) return null;
++  if (!inNets(ctx.ip, process.env.BURROW_WALL_NETS)) throw notFound('no such panel route');
++  if (!wallActor(ctx.db, ctx.req).parent) throw forbidden('a parent changes the plans');
++  const item = ctx.method === 'DELETE' ? null : readItem(await ctx.body());
++  // Asked again after the body arrived: the session may have ended while it was read.
++  const { actor, parent } = wallActor(ctx.db, ctx.req);
++  if (!parent) throw forbidden('a parent changes the plans');
++  ctx.db.transaction(() => {
++    const target = id ?? rid('pl');
++    if (id && !ctx.db.query('SELECT 1 FROM calendar_planner WHERE id = ?').get(id)) throw notFound('that plan is gone');
++    // guests: filtered by helper: SQL role clause
++    if (item && 'person' in item && item.person !== null
++      && !ctx.db.query("SELECT 1 FROM users WHERE id = ? AND role <> 'guest' AND disabled_at IS NULL").get(item.person)) {
++      throw badRequest('choose a person or nobody');
++    }
++    if (item === null) {
++      ctx.db.query('DELETE FROM calendar_planner WHERE id = ?').run(target);
++    } else if (id) {
++      const row = split(item);
++      ctx.db.query('UPDATE calendar_planner SET kind = ?, title = ?, data = ? WHERE id = ?').run(row.kind, row.title, row.data, id);
++    } else {
++      if (rows(ctx.db).length >= MOST) throw badRequest(`the planner holds ${MOST} plans`);
++      const row = split(item);
++      ctx.db.query('INSERT INTO calendar_planner (id, kind, title, data) VALUES (?, ?, ?, ?)').run(target, row.kind, row.title, row.data);
++    }
++    audit(ctx.db, actor, `calendar.planner.${item === null ? 'remove' : id ? 'change' : 'add'}`, target, { via: 'wall' });
++  }).immediate();
++  return json(plannerView(ctx.db));
++}
++
++// A person is written by username, because ids do not survive a restore.
++export function exportPlanner(db: DB, text?: TextNormalization): ExportFile[] {
++  const names = new Map(db.query<{ id: string; who: string }, []>(
++    // guests: export/restore/migration: a row names its person by username
++    'SELECT id, COALESCE(username, name) AS who FROM users',
++  ).all().map(({ id, who }) => [id, who]));
++  const plans = rows(db).map((row) => {
++    const item = itemOf(row);
++    return {
++      id: row.id, ...item, title: text ? text.line(item.title, `${FILE}:${row.id}`) : item.title,
++      ...('person' in item ? { person: item.person === null ? null : names.get(item.person) ?? null } : {}),
++    };
++  });
++  return plans.length ? [{ path: FILE, content: `${JSON.stringify(plans, null, 2)}\n` }] : [];
++}
++
++export function restorePlanner(db: DB, files: readonly ExportFile[], people: RestorePeople): void {
++  const content = fileText(files, FILE);
++  if (content === undefined) return;
++  for (const [index, raw] of jsonArray(content, FILE).entries()) {
++    const where = `${FILE} plan ${index}`;
++    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${where} is malformed`);
++    const { id, ...rest } = raw as Record<string, unknown>;
++    if (typeof id !== 'string') throw new Error(`${where} is malformed`);
++    if (typeof rest.person === 'string') {
++      const person = people.byUsername(rest.person) ?? people.byName(rest.person);
++      if (!person) throw new Error(`${where} names nobody in the family`);
++      rest.person = person;
++    }
++    let row: ReturnType<typeof split>;
++    try { row = split(readItem(rest)); } catch { throw new Error(`${where} is malformed`); }
++    db.query('INSERT INTO calendar_planner (id, kind, title, data) VALUES (?, ?, ?, ?)').run(id, row.kind, row.title, row.data);
++  }
++}
+diff --git a/server/modules/calendar/wall.ts b/server/modules/calendar/wall.ts
+index e3e7c98..17290cb 100644
+--- a/server/modules/calendar/wall.ts
++++ b/server/modules/calendar/wall.ts
+@@ -26,6 +26,7 @@ import { badRequest, json } from '../../lib/http.ts';
+ import { firstPanelAnswer } from '../../lib/lane-seams.ts';
+ import type { PanelApiCtx } from '../../module.ts';
+ import * as week from './week.ts';
++import * as planner from './planner.ts';
+ import * as wallWrite from './write/index.ts';
+ import { anyStale, familyWorkLabel, forFamily, syncedAt, viewFeeds } from './feeds.ts';
+ import { syncWindow } from './sync.ts';
+@@ -125,5 +126,6 @@ export function calendarPanelApi(ctx: PanelApiCtx): Promise<Response | null> {
+   return firstPanelAnswer(ctx, monthPanelApi, [
+     [week, week.weekPanelApi],
+     [wallWrite, wallWrite.writePanelApi],
++    [planner, planner.plannerPanelApi],
+   ]);
+ }
+diff --git a/server/modules/grocery/index.ts b/server/modules/grocery/index.ts
+index 45db146..de8cf93 100644
+--- a/server/modules/grocery/index.ts
++++ b/server/modules/grocery/index.ts
+@@ -9,6 +9,7 @@ import { isDemoMode } from '../../demo/index.ts';
+ import { badRequest, json, notFound } from '../../lib/http.ts';
+ import { now, rid } from '../../lib/ids.ts';
+ import { encodeMarker } from '../../lib/marker.ts';
++import { inNets } from '../../lib/nets.ts';
+ import { refusePatHouseToken } from '../../lib/pat.ts';
+ import { completeFolder, exactKeys, fileText, folderEntries, markerRowsByLine, nonBlank, nonBlankTextOrNull, nullable, remapUser, validIso } from '../../lib/restore.ts';
+ import type {
+@@ -263,6 +264,20 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+     return json(item);
+   }
+ 
++  // Got it, or put back: the iPad board's shopping list. A wall write, so only the house's own networks.
++  const tick = /^\/items\/([^/]+)\/(done|undo)$/.exec(ctx.subPath);
++  if (ctx.method === 'POST' && tick) {
++    if (!inNets(ctx.ip, process.env.BURROW_WALL_NETS)) throw notFound('no such panel route');
++    const id = decodeURIComponent(tick[1]!), done = tick[2] === 'done';
++    ctx.db.transaction(() => {
++      const changed = ctx.db.query('UPDATE grocery_items SET state = ?, resolved_at = ? WHERE id = ? AND state = ?')
++        .run(done ? 'done' : 'active', done ? now() : null, id, done ? 'active' : 'done').changes;
++      if (!changed) throw notFound('no such grocery item');
++      auditPanel(ctx.db, `grocery.panel.item.${tick[2]}`, id, {});
++    }).immediate();
++    return json(panelState(ctx.db));
++  }
++
+   return null;
+ }
+ 
+diff --git a/server/modules/reserved-migrations.ts b/server/modules/reserved-migrations.ts
+index 79e5c87..ac8031f 100644
+--- a/server/modules/reserved-migrations.ts
++++ b/server/modules/reserved-migrations.ts
+@@ -15,6 +15,7 @@
+ export const RESERVED_MIGRATIONS = {
+   'calendar/002_wall_events.sql': "lane H: the wall's own events and the adding switch (F7)",
+   'calendar/003_countdowns.sql': 'lane D4: countdowns (F4)',
++  'calendar/004_planner.sql': 'the year planner on the iPad board',
+   'pensieve/002_faces.sql': 'lane C: faces and the names a parent lists (F1)',
+   'pensieve/003_front.sql': "lane F: the Daily Burrow's night hours (F5)",
+   'pensieve/004_motion.sql': "lane F: the kept Live Photo clips, if they need a table (F5)",
+diff --git a/server/modules/tasks/seed.ts b/server/modules/tasks/seed.ts
+index f63741c..9e4fe9d 100644
+--- a/server/modules/tasks/seed.ts
++++ b/server/modules/tasks/seed.ts
+@@ -1,9 +1,10 @@
++import { basename } from 'node:path';
+ import type { DB } from '../../db.ts';
+ import { family, saveTask, todayKey, type Task } from './model.ts';
+ import { pictureFor } from '../../../shared/tasks-pictures.ts';
+ import { instantOf, shiftDay } from '../calendar/time.ts';
+ import { isDemoMode } from '../../demo/index.ts';
+-import { readFamilyConfig } from '../../seed.ts';
++import { readFamilyConfig, resolveFamilyConfigPath } from '../../seed.ts';
+ import { anyKoin } from './koin-restore.ts';
+ 
+ export const ZONES: readonly [string, readonly string[]][] = readFamilyConfig().zones;
+@@ -44,7 +45,10 @@ export function seedTasks(db: DB): void {
+   if (kids.some((k) => !ids.has(k.name)))
+     return;
+ 
+-  const demo = isDemoMode();
++  // A family's own file (never the tracked sample, data/family.json) is meant: its PINs, chore pay and shop are kept
++  // whether or not sample data is on. Only the made-up starting balances belong to the sample family.
++  const own = basename(resolveFamilyConfigPath()) !== 'family.json';
++  const demo = isDemoMode() || own;
+   const hasPins = demo && db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks_pins'").get() !== null;
+   const pinHashes = new Map<string, string>();
+   if (hasPins) {
+@@ -115,7 +119,7 @@ export function seedTasks(db: DB): void {
+           .run(`item_seed_${i}`, itemName, shopPictureFor(itemName), price, created_at, created_at);
+       });
+       // Seed starter earn rows on past days so each kid has a ready balance right out of the box.
+-      earningKids.forEach((kid, idx) => {
++      if (!own) earningKids.forEach((kid, idx) => {
+         const uid = ids.get(kid.name)!;
+         const target = STARTER_BALANCES[idx % STARTER_BALANCES.length]!;
+         const zoneIdx = config.zones.findIndex(([, owners]) => owners.includes(kid.name));
+diff --git a/server/restore-drill.ts b/server/restore-drill.ts
+index a844ca6..d95e462 100644
+--- a/server/restore-drill.ts
++++ b/server/restore-drill.ts
+@@ -433,6 +433,8 @@ const CARRIED_COLUMNS: Record<string, readonly string[]> = {
+   // Countdowns (wall beats Skylight F4): calendar/countdowns.json carries every column, its people by username.
+   calendar_countdowns: ['id', 'kind', 'event_id', 'name', 'day', 'added_by', 'via'],
+   calendar_countdown_hidden: ['kind', 'person_id', 'day', 'hidden_by'],
++  // The year planner: calendar/planner.json carries every column, the person inside `data` by username.
++  calendar_planner: ['id', 'kind', 'title', 'data'],
+   // The wall's own events and the adding switch (wall beats F7): every column is in calendar/wall-events.json.
+   ...CALENDAR_WALL_CARRIED,
+   ...STUDY_CARRIED,
+@@ -721,6 +723,16 @@ function countdownsOf(db: DB, columns: string[]): Map<string, Fields> {
+   );
+ }
+ 
++/** The year planner, by its own ids; the person inside `data` is compared by name, as the export writes it. */
++function plannerOf(db: DB, columns: string[]): Map<string, Fields> {
++  const names = new Map(db.query<{ id: string; name: string }, []>('SELECT id, name FROM users').all().map((row) => [row.id, row.name]));
++  return keyed(
++    db.query<Row, []>(`SELECT p.id AS "@id", ${selected('p', columns)} FROM calendar_planner p ORDER BY p.id`).all()
++      .map((row) => ({ ...row, data: String(row.data).replace(/user_[0-9a-f]+/, (id) => names.get(id) ?? id) })),
++    (row) => String(row['@id']),
++  );
++}
++
+ /** The hides of countdowns that come by themselves (wall beats Skylight F4), named by what they hide and the day; people by name. */
+ function countdownHidesOf(db: DB, columns: string[]): Map<string, Fields> {
+   return keyed(
+@@ -832,6 +844,7 @@ export function contentDifferences(a: DB, b: DB, sides: Sides = LIVE_AND_RESTORE
+     ...(hasTable(a, 'pensieve_front') && hasTable(b, 'pensieve_front') ? both('pensieve_front', frontOf) : []),
+     ...both('calendar_countdowns', countdownsOf),
+     ...both('calendar_countdown_hidden', countdownHidesOf),
++    ...both('calendar_planner', plannerOf),
+     ...GUIDED_TABLES.flatMap(table => both(table, (db, columns) => guidedOf(db, table, columns))),
+     ...['tasks_tasks','tasks_versions','tasks_events','tasks_pardons','tasks_people','tasks_meta','tasks_koin','tasks_koin_people','tasks_koin_items'].flatMap(table=>both(table,(db,columns)=>taskRowsOf(db,table,columns))),
+     // The new Remembrall's tables, column by column (P10a). Before
+diff --git a/test/calendar-schema.test.ts b/test/calendar-schema.test.ts
+index d8cc5f1..77aa500 100644
+--- a/test/calendar-schema.test.ts
++++ b/test/calendar-schema.test.ts
+@@ -32,7 +32,7 @@ import { seedUsers, userId } from '../server/seed.ts';
+ // The mirror's two, since Phase 56 lane D4 the countdowns a parent or Pat added and the hides of those that come by themselves,
+ // and since lane H (calendar H1) the wall's own events by id, the adding switch and the write rows.
+ const EXPECTED_TABLES = [
+-  'calendar_countdown_hidden', 'calendar_countdowns', 'calendar_events', 'calendar_feeds',
++  'calendar_countdown_hidden', 'calendar_countdowns', 'calendar_events', 'calendar_feeds', 'calendar_planner',
+   'calendar_wall_events', 'calendar_wall_setting', 'calendar_wall_writes',
+ ];
+ 
+@@ -103,7 +103,7 @@ function actor(scopes: string[]): Actor {
+ }
+ 
+ describe('The Calendar registers, and unregisters, cleanly', () => {
+-  test('brings exactly its seven tables, three migrations (the wall events\' and the countdowns lane\'s among them), and its whole surface', () => {
++  test('brings exactly its tables, four migrations (the wall events\', the countdowns lane\'s and the planner\'s among them), and its whole surface', () => {
+     const db = openDb(':memory:', allMigrations());
+     const tables = db
+       .query<{ name: string }, []>(
+@@ -124,7 +124,7 @@ describe('The Calendar registers, and unregisters, cleanly', () => {
+       order: 18,
+     });
+     expect(navigation().find(({ href }) => href === '/calendar')).toEqual(calendar.nav);
+-    expect(calendar.migrations.map(({ name }) => name)).toEqual(['calendar/001_schema.sql', 'calendar/002_wall_events.sql', 'calendar/003_countdowns.sql']);
++    expect(calendar.migrations.map(({ name }) => name)).toEqual(['calendar/001_schema.sql', 'calendar/002_wall_events.sql', 'calendar/003_countdowns.sql', 'calendar/004_planner.sql']);
+     expect(
+       calendar.routes.map(({ method, path, scope, admin }) => ({ method, path, scope, admin })),
+     ).toEqual([
+diff --git a/test/ipad-board.test.ts b/test/ipad-board.test.ts
+new file mode 100644
+index 0000000..ee68811
+--- /dev/null
++++ b/test/ipad-board.test.ts
+@@ -0,0 +1,117 @@
++/** What the iPad board (`/board.html`) adds to the server: the year planner, ticking the shopping list, and a family's own file. */
++
++import { afterAll, afterEach, expect, test } from 'bun:test';
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { openDb } from '../server/db.ts';
++import { writeExport } from '../server/export.ts';
++import { allMigrations } from '../server/modules/index.ts';
++import { readItem } from '../server/modules/calendar/planner.ts';
++import { contentDifferences, restore } from '../server/restore-drill.ts';
++import { seedContent, userId } from '../server/seed.ts';
++import { cleanupWall, removeWallDir, wallHouse } from './fixtures/calendar-wall.ts';
++
++const tmp = mkdtempSync(join(tmpdir(), 'burrow-ipad-board-'));
++afterEach(cleanupWall);
++afterAll(() => { removeWallDir(); rmSync(tmp, { recursive: true, force: true }); });
++
++const HOME = '192.0.2.42', ELSEWHERE = '198.51.100.50';
++const house = () => {
++  const h = wallHouse();
++  process.env.BURROW_WALL_NETS = '192.0.2.0/24';
++  return h;
++};
++const swim = { kind: 'weekly', title: 'Swimming', days: [3, 1], from: '2027-01-04', until: null, time: '16:30', person: null };
++
++test('a parent adds, changes and removes a plan; a child, a stranger and another network cannot', async () => {
++  const h = house();
++  const parent = h.pin('Alex', true), child = h.pin('Nora');
++  expect((await h.wall('POST', '/planner', { session: child, body: swim })).status).toBe(403);
++  expect((await h.wall('POST', '/planner', { body: swim })).status).toBeGreaterThanOrEqual(400);
++  expect((await h.wall('POST', '/planner', { session: parent, ip: ELSEWHERE, body: swim })).status).toBe(404);
++  expect((await (await h.wall('GET', '/planner')).json()).items).toEqual([]);
++
++  const added = await (await h.wall('POST', '/planner', { session: parent, body: { ...swim, person: userId('Nora') } })).json();
++  expect(added.items).toEqual([{ ...swim, days: [1, 3], person: userId('Nora'), id: expect.stringMatching(/^pl_[0-9a-f]{20}$/) }]);
++  const path = `/planner/${added.items[0].id}`;
++  expect((await h.wall('PUT', path, { session: child, body: swim })).status).toBe(403);
++  expect((await h.wall('DELETE', path, { session: child })).status).toBe(403);
++  const changed = await (await h.wall('PUT', path, { session: parent, body: { ...swim, until: '2027-05-31' } })).json();
++  expect(changed.items[0]).toMatchObject({ until: '2027-05-31', person: null });
++  expect((await (await h.wall('DELETE', path, { session: parent })).json()).items).toEqual([]);
++  expect((await h.wall('PUT', path, { session: parent, body: swim })).status).toBe(404);
++});
++
++test('the planner never gives out a birth year', async () => {
++  const h = house();
++  h.app.db.query("UPDATE users SET birthday = '2016-03-14' WHERE name = 'Nora'").run();
++  const text = await (await h.wall('GET', '/planner')).text();
++  expect(JSON.parse(text).birthdays).toContainEqual({ person: userId('Nora'), title: 'Nora', month: 3, day: 14 });
++  expect(text).not.toContain('2016');
++});
++
++test('a plan that cannot fall on a real day is refused', () => {
++  for (const bad of [
++    null, [], {}, { ...swim, title: ' ' }, { ...swim, title: 'x'.repeat(41) }, { ...swim, days: [] }, { ...swim, days: [1, 1] }, { ...swim, days: [7] },
++    { ...swim, from: '2027-02-30' }, { ...swim, until: '2026-12-31' }, { ...swim, time: '25:00' }, { ...swim, extra: 1 },
++    { kind: 'birthday', title: 'Gran', month: 2, day: 30 },
++    { kind: 'bill', title: 'Rent', day: 40, every: 1, from: '2027-01-01', until: null, amount: null },
++    { kind: 'goal', title: 'Bikes', target: 0, saved: 0, by: null },
++  ]) expect(() => readItem(bad)).toThrow();
++  expect(readItem({ kind: 'birthday', title: ' Gran ', month: 2, day: 29 })).toEqual({ kind: 'birthday', title: 'Gran', month: 2, day: 29 });
++});
++
++test('plans come back exactly from a backup, with the person they belong to', async () => {
++  const h = house();
++  seedContent(h.app.db);
++  const session = h.pin('Alex', true);
++  for (const body of [
++    { ...swim, person: userId('Nora') },
++    { kind: 'birthday', title: 'Gran', month: 3, day: 14 },
++    { kind: 'bill', title: 'Council tax', day: 1, every: 1, from: '2027-01-01', until: null, amount: 182 },
++    { kind: 'date', title: 'Holiday', from: '2027-07-24', until: '2027-08-07', person: null },
++    { kind: 'goal', title: 'Bikes', target: 500, saved: 140, by: null },
++  ]) expect((await h.wall('POST', '/planner', { session, body })).status).toBe(200);
++  const out = join(tmp, 'backup'), target = join(tmp, 'restored.sqlite');
++  writeExport(h.app.db, out);
++  expect(readFileSync(join(out, 'calendar/planner.json'), 'utf8')).toContain('Council tax');
++  restore(out, target);
++  const back = openDb(target, allMigrations());
++  expect(back.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM calendar_planner').get()!.n).toBe(5);
++  expect(contentDifferences(h.app.db, back)).toEqual([]);
++  back.query("UPDATE calendar_planner SET title = 'Rent' WHERE title = 'Council tax'").run();
++  expect(contentDifferences(h.app.db, back)).not.toEqual([]);
++  back.close();
++});
++
++test('the shopping list ticks off and puts back, only from the house network', async () => {
++  const h = house();
++  const ask = (method: string, path: string, ip = HOME, body?: unknown) => h.app.fetch(new Request(`http://burrow.local/api/panel/m/grocery${path}`, {
++    method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
++  }), ip);
++  const { id } = await (await ask('POST', '/items', HOME, { name: 'Milk' })).json();
++  const state = () => h.app.db.query<{ state: string; resolved_at: string | null }, [string]>('SELECT state, resolved_at FROM grocery_items WHERE id = ?').get(id)!;
++  expect((await ask('POST', `/items/${id}/done`, ELSEWHERE)).status).toBe(404);
++  expect(state()).toEqual({ state: 'active', resolved_at: null });
++  expect((await ask('POST', `/items/${id}/done`)).status).toBe(200);
++  expect(state()).toEqual({ state: 'done', resolved_at: expect.any(String) });
++  expect((await ask('POST', `/items/${id}/done`)).status).toBe(404);
++  expect((await ask('POST', `/items/${id}/undo`)).status).toBe(200);
++  expect(state()).toEqual({ state: 'active', resolved_at: null });
++});
++
++test("a family's own file keeps its PINs with sample data off, and starts nobody with coins", async () => {
++  const file = join(tmp, 'family.local.json'), db = join(tmp, 'own.sqlite');
++  writeFileSync(file, readFileSync(join(import.meta.dir, '../data/family.json')));
++  const run = Bun.spawn(['bun', join(import.meta.dir, '../server/seed.ts')], {
++    env: { ...process.env, BURROW_FAMILY_CONFIG: file, BURROW_DB: db, BURROW_DEMO_MODE: 'off' }, cwd: tmp, stdout: 'ignore', stderr: 'pipe',
++  });
++  expect(await run.exited, await new Response(run.stderr).text()).toBe(0);
++  const made = openDb(db, allMigrations());
++  const count = (table: string) => made.query<{ n: number }, []>(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n;
++  expect(count('tasks_pins')).toBe(JSON.parse(readFileSync(file, 'utf8')).members.filter((m: { pin?: string }) => m.pin).length);
++  expect(count('tasks_koin_items')).toBeGreaterThan(0);
++  expect(count('tasks_koin')).toBe(0);
++  made.close();
++});
+diff --git a/test/old-ipad.test.ts b/test/old-ipad.test.ts
+new file mode 100644
+index 0000000..26d48a1
+--- /dev/null
++++ b/test/old-ipad.test.ts
+@@ -0,0 +1,27 @@
++import { describe, expect, test } from 'bun:test';
++import { readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { forOldIpads, workOut } from '../tools/old-ipad.ts';
++
++const tokens = readFileSync(resolve(import.meta.dir, '../design/tokens.css'), 'utf8');
++
++describe('old iPads', () => {
++  test('a modern colour becomes one plain colour per season, and the rule points at it', () => {
++    const css = forOldIpads('.a{background:linear-gradient(color-mix(in srgb,var(--line) 50%,transparent),red)}', tokens);
++    expect(css).toContain('.a{background:linear-gradient(var(--plain-1),red)}');
++    expect(css).toContain('--plain-1:rgba(201,162,39,0.5)');
++    expect(css.match(/--plain-1:rgba/g)?.length).toBe(tokens.match(/^:root\[data-theme="/gm)?.length);
++  });
++  test('overflow: clip keeps a line old Safari understands', () => {
++    expect(forOldIpads('.a{overflow:clip}', tokens)).toContain('.a{overflow:hidden;overflow:clip}');
++  });
++  test('lightness moves in OKLab, both ways', () => {
++    const grey = new Map([['--x', '#808080']]);
++    expect(workOut('oklch(from var(--x) calc(l + 0) c h)', grey)).toBe('rgba(128,128,128,1)');
++    expect(workOut('oklch(from var(--x) calc(l + .05) c h)', grey)).toBe('rgba(143,143,143,1)');
++    expect(workOut('oklch(from var(--x) calc(l - .05) c h)', grey)).toBe('rgba(113,113,113,1)');
++  });
++  test('a colour it cannot work out fails the build', () => {
++    expect(() => forOldIpads('.a{color:color-mix(in oklab,red,blue)}', tokens)).toThrow('no plain colour');
++  });
++});
+diff --git a/test/perch.test.ts b/test/perch.test.ts
+index 825a188..1f0fef0 100644
+--- a/test/perch.test.ts
++++ b/test/perch.test.ts
+@@ -310,6 +310,7 @@ describe('the Perch letter half and schema', () => {
+       'calendar_countdowns',
+       'calendar_events',
+       'calendar_feeds',
++      'calendar_planner',
+       'calendar_wall_events',
+       'calendar_wall_setting',
+       'calendar_wall_writes',
+diff --git a/tools/old-ipad.ts b/tools/old-ipad.ts
+new file mode 100644
+index 0000000..ce3e1bb
+--- /dev/null
++++ b/tools/old-ipad.ts
+@@ -0,0 +1,139 @@
++/**
++ * OLD IPADS. iPadOS 15 and early 16 know neither `color-mix()`, `oklch(from …)` nor `overflow: clip`. A declaration
++ * that also holds a var() is not skipped by such a browser: it parses, then computes to nothing, so a second plain
++ * declaration cannot save it (the page behind the wall went white). This plugin therefore works each such colour out
++ * at build time, once per season in design/tokens.css, and points the rule at the result. It fails the build on any
++ * colour it cannot work out, rather than shipping a hole.
++ */
++import { readFileSync } from 'node:fs';
++import postcss, { type Rule } from 'postcss';
++import type { Plugin } from 'vite';
++
++type Rgba = [number, number, number, number];
++type Tokens = Map<string, string>;
++
++const MODERN = /(?:color-mix|oklch)\(/g;
++
++/** Every `color-mix(…)` / `oklch(…)` in a value, whole, by matching its brackets. */
++export function modernColours(value: string): string[] {
++  const found: string[] = [];
++  for (const match of value.matchAll(MODERN)) {
++    let end = match.index + match[0].length;
++    for (let depth = 1; depth > 0 && end < value.length; end += 1) {
++      if (value[end] === '(') depth += 1;
++      if (value[end] === ')') depth -= 1;
++    }
++    found.push(value.slice(match.index, end));
++  }
++  return found;
++}
++
++function colour(text: string, tokens: Tokens): Rgba {
++  const value = text.trim();
++  if (value === 'transparent') return [0, 0, 0, 0];
++  const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
++  if (token) {
++    const held = tokens.get(token);
++    if (held === undefined) throw new Error(`old-ipad: ${token} is not a design token`);
++    return colour(held, tokens);
++  }
++  let hex = /^#([0-9a-f]{3,8})$/i.exec(value)?.[1];
++  if (hex && hex.length < 5) hex = [...hex].map((digit) => digit + digit).join('');
++  if (hex && (hex.length === 6 || hex.length === 8)) {
++    const part = (at: number) => parseInt(hex.slice(at, at + 2), 16);
++    return [part(0), part(2), part(4), hex.length === 8 ? part(6) / 255 : 1];
++  }
++  const rgb = /^rgba?\(([^)]+)\)$/.exec(value)?.[1]?.split(/[\s,/]+/).filter(Boolean).map(Number);
++  if (rgb && (rgb.length === 3 || rgb.length === 4) && rgb.every(Number.isFinite)) {
++    return [rgb[0]!, rgb[1]!, rgb[2]!, rgb[3] ?? 1];
++  }
++  throw new Error(`old-ipad: cannot read the colour "${value}"`);
++}
++
++/** Two colours mixed in sRGB with premultiplied alpha, as `color-mix(in srgb, a N%, b)` does. */
++function mix(a: Rgba, b: Rgba, share: number): Rgba {
++  const alpha = a[3] * share + b[3] * (1 - share);
++  if (alpha === 0) return [0, 0, 0, 0];
++  const at = (i: 0 | 1 | 2) => (a[i] * a[3] * share + b[i] * b[3] * (1 - share)) / alpha;
++  return [at(0), at(1), at(2), alpha];
++}
++
++/** Move a colour's OKLab lightness by `by`, keeping its chroma and hue. */
++function lighten([r, g, b, alpha]: Rgba, by: number): Rgba {
++  const [lr, lg, lb] = [r, g, b].map((c) => {
++    const s = c / 255;
++    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
++  }) as [number, number, number];
++  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
++  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
++  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
++  // Every OKLab basis row turns a lightness change into the same shift of l, m and s.
++  const [L, M, S] = [l + by, m + by, s + by].map((c) => c ** 3) as [number, number, number];
++  const out = [
++    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
++    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
++    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
++  ].map((c) => {
++    const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
++    return Math.min(255, Math.max(0, v * 255));
++  }) as [number, number, number];
++  return [...out, alpha];
++}
++
++export function workOut(expression: string, tokens: Tokens): string {
++  const mixed = /^color-mix\(in srgb, *(var\([^)]*\)) +([\d.]+)%, *(var\([^)]*\)|transparent)\)$/.exec(expression);
++  const moved = /^oklch\(from +(var\([^)]*\)) +calc\(l *([+-]) *([\d.]+)\) +c +h\)$/.exec(expression);
++  let result: Rgba;
++  if (mixed) result = mix(colour(mixed[1]!, tokens), colour(mixed[3]!, tokens), Number(mixed[2]) / 100);
++  else if (moved) result = lighten(colour(moved[1]!, tokens), Number(moved[3]) * (moved[2] === '-' ? -1 : 1));
++  else throw new Error(`old-ipad: no plain colour for "${expression}"`);
++  const [r, g, b, alpha] = result;
++  return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Number(alpha.toFixed(4))})`;
++}
++
++/** The colour rules of design/tokens.css, one per season, each with the tokens in force under it. */
++function seasons(css: string): { selector: string; tokens: Tokens }[] {
++  const shared: Tokens = new Map();
++  const themed: { selector: string; own: Tokens }[] = [];
++  postcss.parse(css).each((node) => {
++    if (node.type !== 'rule') return;
++    const own: Tokens = new Map();
++    (node as Rule).each((decl) => { if (decl.type === 'decl' && decl.prop.startsWith('--')) own.set(decl.prop, decl.value); });
++    if (node.selector.includes('[data-theme')) themed.push({ selector: node.selector, own });
++    else if (node.selector === ':root') for (const [name, value] of own) shared.set(name, value);
++  });
++  return themed.map(({ selector, own }) => ({ selector, tokens: new Map([...shared, ...own]) }));
++}
++
++export function forOldIpads(css: string, tokensCss: string): string {
++  const names = new Map<string, string>();
++  const root = postcss.parse(css);
++  root.walkDecls((decl) => {
++    for (const expression of modernColours(decl.value)) {
++      if (!names.has(expression)) names.set(expression, `--plain-${names.size + 1}`);
++      decl.value = decl.value.replace(expression, `var(${names.get(expression)})`);
++    }
++    // Unknown to iPadOS 15: it keeps the line before, and everything newer takes the line after.
++    if (decl.prop === 'overflow' && decl.value === 'clip') decl.cloneBefore({ value: 'hidden' });
++  });
++  const plain = seasons(tokensCss).map(({ selector, tokens }) => {
++    const lines = [...names].map(([expression, name]) => `${name}:${workOut(expression, tokens)}`);
++    return `${selector}{${lines.join(';')}}`;
++  });
++  return `${root.toString()}\n${plain.join('\n')}\n`;
++}
++
++export function oldIpadCss(tokensFile: string): Plugin {
++  return {
++    name: 'burrow-old-ipad-css',
++    apply: 'build',
++    enforce: 'post',
++    generateBundle(_options, bundle) {
++      for (const file of Object.values(bundle)) {
++        if (file.type === 'asset' && file.fileName.endsWith('.css')) {
++          file.source = forOldIpads(String(file.source), readFileSync(tokensFile, 'utf8'));
++        }
++      }
++    },
++  };
++}
+diff --git a/vite.config.ts b/vite.config.ts
+index dd0d88b..53a0894 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,11 +1,14 @@
+ import { defineConfig } from 'vite';
+ import react from '@vitejs/plugin-react';
+ import { resolve } from 'node:path';
++import { oldIpadCss } from './tools/old-ipad.ts';
+ 
+ export default defineConfig({
+   root: resolve(import.meta.dirname, 'client'),
+-  plugins: [react()],
++  plugins: [react(), oldIpadCss(resolve(import.meta.dirname, 'design', 'tokens.css'))],
+   build: {
++    // Old iPads stop at iPadOS 15 (Air 2, mini 4) or 16 (5th generation).
++    target: 'safari15',
+     outDir: resolve(import.meta.dirname, 'client', 'dist'),
+     emptyOutDir: true,
+     // Everything the family needs must be servable from the LAN box itself.
